@@ -13,7 +13,7 @@ try {
   document.body.classList.add('no-webgl');
   throw e;
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
@@ -63,6 +63,7 @@ const sphereUniforms = {
   tGradient: { value: sphereGradient },
   tMatcap: { value: matcapTex },
   uCapScale: { value: 1.14 }, // положение бликов, выбранное ранее
+  uCapOffset: { value: new THREE.Vector2(0, 0) }, // смещение блика за курсором
   // Directional Light (как в Spline): fff, 0.7, спереди-справа
   uLightDir: { value: new THREE.Vector3(-0.454, 0.766, 0.454).normalize() },
   uLightIntensity: { value: 0.7 },
@@ -87,6 +88,7 @@ const sphere = new THREE.Mesh(
       uniform sampler2D tGradient;
       uniform sampler2D tMatcap;
       uniform float uCapScale;
+      uniform vec2 uCapOffset;
       uniform vec3 uLightDir;
       uniform float uLightIntensity;
       uniform float uPenumbra;
@@ -100,7 +102,7 @@ const sphere = new THREE.Mesh(
         base += vec3(0.01, 0.03, 0.09) * (1.0 - diff); // синяя тень
         base = min(base, vec3(0.85));
 
-        vec2 capUv = nrm.xy * 0.5 * uCapScale + 0.5;
+        vec2 capUv = nrm.xy * 0.5 * uCapScale + 0.5 + uCapOffset;
         vec3 cap = texture2D(tMatcap, capUv).rgb;
         // Дубль софтбокса: вторая копия, повёрнутая и чуть больше —
         // блик закручивается спиралью
@@ -200,22 +202,22 @@ noiseTex.repeat.set(2, 10);
 
 
 
-// ─── Пятнадцать брусков со скруглёнными углами, вплотную друг к другу ───
+// ─── Десять брусков со скруглёнными углами, вплотную друг к другу ───
 const bars = [];
 const shells = [];
-for (let i = 0; i < 15; i++) {
+for (let i = 0; i < 10; i++) {
   const bar = new THREE.Mesh(
-    new RoundedBoxGeometry(0.56, 60, 0.56, 4, 0.18),
+    new RoundedBoxGeometry(0.62, 60, 0.62, 4, 0.2),
     glassMat
   );
-  bar.position.set(-2.2 + i * 0.6, 0, 2.8);
+  bar.position.set(-1.06 + i * 0.76, 0, 2.8);
   bar.rotation.z = -Math.PI / 4;
   bar.userData.roll = 0;
   scene.add(bar);
   bars.push(bar);
 
   const sh = new THREE.Mesh(
-    new RoundedBoxGeometry(0.58, 60, 0.58, 4, 0.19),
+    new RoundedBoxGeometry(0.64, 60, 0.64, 4, 0.21),
     shellMat
   );
   sh.position.copy(bar.position);
@@ -227,6 +229,7 @@ for (let i = 0; i < 15; i++) {
 // ─── Интерактив: наведение на брусок поворачивает его на 90° вокруг оси ───
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2(-2, -2);
+const mouseNdc = new THREE.Vector2(0, 0); // для вращения сферы
 let hoveredBar = null;
 const qBase = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -Math.PI / 4));
 const qRoll = new THREE.Quaternion();
@@ -235,6 +238,8 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0);
 window.addEventListener('pointermove', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  mouseNdc.x = pointer.x;
+  mouseNdc.y = pointer.y;
 });
 
 const sceneRT = new THREE.WebGLRenderTarget(2, 2);
@@ -255,14 +260,25 @@ resize();
 
 // ─── Анимация ───
 const clock = new THREE.Clock();
+const sphereRot = { x: 0, y: 0 };
+let lastRenderT = -1;
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
-  sphere.position.y = sphereBase.y + Math.sin(t * 0.7) * 0.28;
+  sphere.position.y = sphereBase.y + Math.sin(t * 0.7) * 0.14;
+
+  // Вращение сферы вслед за курсором (плавный догон) + смещение блика
+  const kMouse = Math.min(1, dt * 5);
+  sphereRot.y += (mouseNdc.x * 1.0 - sphereRot.y) * kMouse;
+  sphereRot.x += (-mouseNdc.y * 0.7 - sphereRot.x) * kMouse;
+  sphere.rotation.set(sphereRot.x, sphereRot.y, 0);
+  const capOff = sphereUniforms.uCapOffset.value;
+  capOff.x += (-mouseNdc.x * 0.2 - capOff.x) * kMouse;
+  capOff.y += (-mouseNdc.y * 0.015 - capOff.y) * kMouse;
 
   // Наведение на брусок: поворот на 90° за ~0.3 с, возврат — медленно
   raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(bars, false);
+  const hit = glassOff ? [] : raycaster.intersectObjects(bars, false);
   hoveredBar = hit.length ? hit[0].object : null;
   document.body.style.cursor = hoveredBar ? 'pointer' : '';
   for (let i = 0; i < bars.length; i++) {
@@ -277,80 +293,93 @@ function tick() {
     shells[i].quaternion.copy(bar.quaternion);
   }
 
-  // Проход 1: сцена без радужной оболочки
-  for (const sh of shells) sh.visible = false;
-  renderer.setRenderTarget(sceneRT);
-  renderer.render(scene, camera);
-  // Проход 2: финал с overlay-слоем
-  for (const sh of shells) sh.visible = true;
-  renderer.setRenderTarget(null);
-  renderer.render(scene, camera);
+  // Рендер не чаще 30 кадров/с — вдвое меньше работы GPU.
+  // Логика (покачивание, повороты, наведение) считается каждый кадр.
+  if (t - lastRenderT >= 1 / 30) {
+    lastRenderT = t;
+    // Проход 1: сцена без радужной оболочки
+    for (const sh of shells) sh.visible = false;
+    renderer.setRenderTarget(sceneRT);
+    renderer.render(scene, camera);
+    // Проход 2: финал с overlay-слоем
+    for (const sh of shells) sh.visible = !glassOff;
+    renderer.setRenderTarget(null);
+    renderer.render(scene, camera);
+  }
 
   requestAnimationFrame(tick);
 }
 
 
-const colorFab = document.getElementById('colorFab');
-const colorMenu = document.getElementById('colorMenu');
-const colorPicker = document.getElementById('colorPicker');
-const colorHex = document.getElementById('colorHex');
-colorFab.addEventListener('click', () => colorMenu.classList.toggle('open'));
-function setBlue(hex) {
-  gradState.blue = hex;
-  drawSphereGradient();
-  sphereGradient.needsUpdate = true;
-}
-colorPicker.addEventListener('input', () => {
-  setBlue(colorPicker.value);
-  colorHex.value = colorPicker.value;
-});
-colorHex.addEventListener('change', () => {
-  let v = colorHex.value.trim();
-  if (!v.startsWith('#')) v = '#' + v;
-  if (/^#[0-9a-fA-F]{6}$/.test(v)) {
-    setBlue(v.toLowerCase());
-    colorPicker.value = v.toLowerCase();
-  } else {
-    colorHex.value = gradState.blue;
-  }
-});
-// Настройки directional light: интенсивность и позиция (азимут/высота)
-
-
-
 const sphereBase = { x: 3.9, y: 0.8, size: 2 };
-function updateSphere() {
-  sphereBase.x = parseFloat(document.getElementById('sphereX').value);
-  sphereBase.y = parseFloat(document.getElementById('sphereY').value);
-  sphereBase.size = parseFloat(document.getElementById('sphereSize').value);
-  document.getElementById('sphereXValue').textContent = sphereBase.x.toFixed(1);
-  document.getElementById('sphereYValue').textContent = sphereBase.y.toFixed(1);
-  document.getElementById('sphereSizeValue').textContent = sphereBase.size.toFixed(1);
-  sphere.scale.setScalar(sphereBase.size / 2.7);
-  sphere.position.x = sphereBase.x;
-}
-document.getElementById('sphereX').addEventListener('input', updateSphere);
-document.getElementById('sphereY').addEventListener('input', updateSphere);
-document.getElementById('sphereSize').addEventListener('input', updateSphere);
-updateSphere();
 
-// Копирование всех параметров
-document.getElementById('copyParams').addEventListener('click', () => {
-  const params = [
-    'Сцена Восток-Лизинг — параметры',
-    'Цвет градиента сферы: ' + gradState.blue,
-    'Сфера X: ' + sphereBase.x,
-    'Сфера Y: ' + sphereBase.y,
-    'Размер сферы: ' + sphereBase.size,
-    'Свет: intensity 0.7, azimuth -45°, elevation 50°',
-    'Бруски: 15 шт., шаг 0.6, поворот при наведении 90° / 0.3 с',
-  ].join('\n');
-  navigator.clipboard.writeText(params).then(() => {
-    const btn = document.getElementById('copyParams');
-    btn.textContent = 'Скопировано';
-    setTimeout(() => { btn.textContent = 'Скопировать параметры'; }, 1500);
+// ─── Панели настроек (в публичной версии страницы отсутствуют — всё guarded) ───
+let glassOff = false;
+if (document.getElementById('colorPicker')) {
+  const colorPicker = document.getElementById('colorPicker');
+  const colorHex = document.getElementById('colorHex');
+  const toggleGlassBtn = document.getElementById('toggleGlass');
+  toggleGlassBtn.addEventListener('change', () => {
+    glassOff = toggleGlassBtn.checked;
+    for (const b of bars) b.visible = !glassOff;
   });
-});
+  function setBlue(hex) {
+    gradState.blue = hex;
+    drawSphereGradient();
+    sphereGradient.needsUpdate = true;
+  }
+  colorPicker.addEventListener('input', () => {
+    setBlue(colorPicker.value);
+    colorHex.value = colorPicker.value;
+  });
+  colorHex.addEventListener('change', () => {
+    let v = colorHex.value.trim();
+    if (!v.startsWith('#')) v = '#' + v;
+    if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+      setBlue(v.toLowerCase());
+      colorPicker.value = v.toLowerCase();
+    } else {
+      colorHex.value = gradState.blue;
+    }
+  });
+
+  function updateSphere() {
+    sphereBase.x = parseFloat(document.getElementById('sphereX').value);
+    sphereBase.y = parseFloat(document.getElementById('sphereY').value);
+    sphereBase.size = parseFloat(document.getElementById('sphereSize').value);
+    document.getElementById('sphereXValue').textContent = sphereBase.x.toFixed(1);
+    document.getElementById('sphereYValue').textContent = sphereBase.y.toFixed(1);
+    document.getElementById('sphereSizeValue').textContent = sphereBase.size.toFixed(1);
+    sphere.scale.setScalar(sphereBase.size / 2.7);
+    sphere.position.x = sphereBase.x;
+  }
+  document.getElementById('sphereX').addEventListener('input', updateSphere);
+  document.getElementById('sphereY').addEventListener('input', updateSphere);
+  document.getElementById('sphereSize').addEventListener('input', updateSphere);
+  updateSphere();
+
+  // Копирование всех параметров
+  document.getElementById('copyParams').addEventListener('click', () => {
+    const params = [
+      'Сцена Восток-Лизинг — параметры',
+      'Цвет градиента сферы: ' + gradState.blue,
+      'Сфера X: ' + sphereBase.x,
+      'Сфера Y: ' + sphereBase.y,
+      'Размер сферы: ' + sphereBase.size,
+      'Свет: intensity 0.7, azimuth -45°, elevation 50°',
+      'Бруски: 10 шт., шаг 0.76, поворот при наведении 90° / 0.3 с',
+    ].join('\n');
+    navigator.clipboard.writeText(params).then(() => {
+      const btn = document.getElementById('copyParams');
+      btn.textContent = 'Скопировано';
+      setTimeout(() => { btn.textContent = 'Скопировать параметры'; }, 1500);
+    });
+  });
+} else {
+  // Публичная версия: сфера с параметрами по умолчанию
+  sphere.scale.setScalar(2 / 2.7);
+  sphere.position.x = 3.9;
+}
 
 
 

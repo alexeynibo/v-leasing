@@ -54,6 +54,7 @@
     padding: clamp(32px, 6vw, 96px);
     max-width: 640px;
     pointer-events: none; /* чтобы мышь доходила до 3D-сцены */
+    transform: translateY(50px); /* заголовок и всё под ним — на 50px ниже */
   }
   .hero__eyebrow {
     font-size: 13px;
@@ -77,13 +78,19 @@
     font-style: normal;
     background-image: linear-gradient(to top right,
       #3F80DC 0%, #3F80DC 22%, #153890 48%, #002252 68%, #001129 86%, #000000 100%);
-    /* низ градиента — по базовой линии глифов, без тримминга букв */
-    background-size: 100% calc(100% - 0.16em);
-    background-position: 0 0;
+    /* низ градиента — по базовой линии глифов, без тримминга букв;
+       шире слова, чтобы градиент мог «течь» по горизонтали */
+    background-size: 280% calc(100% - 0.16em);
+    background-position: 0% 0;
     background-repeat: no-repeat;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+    animation: gradFlow 14s ease-in-out infinite;
+  }
+  @keyframes gradFlow {
+    0%, 100% { background-position: 0% 0; }
+    50% { background-position: 100% 0; }
   }
   .hero__text {
     max-width: 513px;
@@ -222,8 +229,8 @@
     position: absolute;
     top: 38%;
     transform: translateY(-50%);
-    left: max(calc(100vw * 80 / 1920), calc((100vw - 1760px) / 2));
-    right: calc(100vw - max(calc(100vw * 80 / 1920), calc((100vw - 1760px) / 2)) - 694px);
+    left: max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2));
+    right: calc(100vw - max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) - 694px);
     max-width: none;
     padding: 0;
     pointer-events: none;
@@ -260,66 +267,114 @@
     font-weight: 600;
     cursor: pointer;
   }
-  /* ─── Шапка ─── */
+  /* ─── Шапка: верхняя строка (уезжает при скролле) ─── */
   .site-header {
     position: relative;
     z-index: 5;
-    padding: 14px max(calc(100vw * 80 / 1920), calc((100vw - 1760px) / 2)) 0;
-    background: #ffffff;
-    font-size: 15px;
-  }
-  .site-header__top {
     display: flex;
     align-items: center;
-    gap: 28px;
-    padding-bottom: 14px;
-    position: relative;
+    justify-content: space-between;
+    gap: 30px;
+    height: 32px; /* на 10px ниже прежнего состояния (было ~42px) */
+    padding: 0 max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2));
+    background: #f5f9fd; /* светло-светло голубой */
+    font-size: 15px;
   }
-  .site-header__top::after {
-    content: '';
-    position: absolute;
-    left: calc(-1 * max(calc(100vw * 80 / 1920), calc((100vw - 1760px) / 2)));
-    right: calc(-1 * max(calc(100vw * 80 / 1920), calc((100vw - 1760px) / 2)));
-    bottom: 0;
-    border-bottom: 1px solid rgba(15, 27, 45, 0.12);
-  }
-  .site-header__logo img { height: 44px; display: block; }
   .site-header__city {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: #5b6b80;
     text-decoration: none;
-    border-bottom: 1px dashed rgba(93, 107, 128, 0.5);
-    padding-bottom: 1px;
     transition: color 0.2s ease;
+    font-size: 13px;
   }
+  .site-header__city span { border-bottom: 1px dashed rgba(93, 107, 128, 0.5); padding-bottom: 1px; }
   .site-header__city:hover { color: #2f6db3; }
-  .site-header__phone { margin-left: auto; font-weight: 700; color: #0f1b2d; text-decoration: none; }
-  .site-header__lk {
-    padding: 10px 20px;
-    border: 1px solid rgba(15, 27, 45, 0.15);
-    border-radius: 12px;
-    font-weight: 600;
+  .site-header__phone {
+    font-weight: 700;
     color: #0f1b2d;
     text-decoration: none;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  /* ─── Липкая вторая строка: +10px в обычном состоянии, схлопывается при скролле ─── */
+  .site-header__bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    padding: 13px max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2));
+    background: #ffffff;
+    border-bottom: 1px solid rgba(15, 27, 45, 0.12);
+    transition: padding 0.25s ease;
+  }
+  .site-header__bar.stuck {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    /* матовое стекло с небольшой прозрачностью */
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(28px) saturate(1.15);
+    backdrop-filter: blur(28px) saturate(1.15);
   }
   .site-header__nav {
-    flex-basis: 100%;
+    flex: 1;
     display: flex;
-    justify-content: space-between;
-    gap: 28px;
-    padding-top: 14px;
-    padding-bottom: 14px;
-    position: relative;
+    gap: 34px;
+    margin-left: -30px; /* меню ближе к логотипу на 30px */
   }
-  .site-header__nav::after {
-    content: '';
-    position: absolute;
-    left: calc(-1 * max(calc(100vw * 80 / 1920), calc((100vw - 1760px) / 2)));
-    right: calc(-1 * max(calc(100vw * 80 / 1920), calc((100vw - 1760px) / 2)));
-    bottom: 0;
-    border-bottom: 1px solid rgba(15, 27, 45, 0.12);
-  }
-  .site-header__nav a { color: #0f1b2d; text-decoration: none; font-weight: 500; }
+  .site-header__nav a { color: #0f1b2d; text-decoration: none; font-weight: 500; white-space: nowrap; }
   .site-header__nav a:hover { color: #2f6db3; }
+  .site-header__lk {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 22px;
+    background: #002252;
+    border-radius: 999px;
+    font-weight: 600;
+    color: #ffffff;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .site-header__lk:hover { background: #0a3568; }
+  .site-header__logo {
+    flex-shrink: 0;
+    width: 186px; /* ширина колонки логотипа фиксирована — меню не двигается при его уменьшении */
+    display: flex;
+    align-items: center;
+  }
+  .site-header__logo img { height: 50px; display: block; transition: height 0.25s ease; }
+  .site-header__bar.stuck .site-header__logo img { height: 40px; }
+  /* Временный блок — зона для прокрутки (потом заменим контентом) */
+  .scroll-filler {
+    height: 140vh;
+    display: grid;
+    place-items: center;
+    color: #9aa4b2;
+    font-size: 14px;
+    background: linear-gradient(180deg, #ffffff 0%, #f2f5f9 100%);
+  }
+  /* Вторая кнопка настройки (шапка) и её панель */
+  .header-fab {
+    position: fixed;
+    right: 24px;
+    bottom: 92px;
+    z-index: 10;
+    width: 56px;
+    height: 56px;
+    border: none;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #0f1b2d;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .header-menu { bottom: 160px; }
   .text-panel {
     position: fixed;
     right: 12px;
@@ -368,23 +423,23 @@
 </head>
 <body>
 <header class="site-header">
-  <div class="site-header__top">
+  <a class="site-header__city" href="#"><span>Казань</span><svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <a class="site-header__phone" href="tel:+78432121290">+7&nbsp;(843)&nbsp;212-12-90</a>
+</header>
+<div class="page">
+  <div class="site-header__bar">
     <a class="site-header__logo" href="#"><img src="logo.png" alt="Восток-лизинг"></a>
-    <a class="site-header__city" href="#">Казань</a>
-    <a class="site-header__phone" href="tel:+78432121290">+7&nbsp;(843)&nbsp;212-12-90</a>
+    <nav class="site-header__nav">
+      <a href="#">О компании</a>
+      <a href="#">Лизинг</a>
+      <a href="#">Как проходит сделка</a>
+      <a href="#">Продажа имущества</a>
+      <a href="#">Клиентам</a>
+      <a href="#">Контакты</a>
+    </nav>
     <a class="site-header__lk" href="#">Личный кабинет</a>
   </div>
-  <nav class="site-header__nav">
-    <a href="#">О компании</a>
-    <a href="#">Лизинг</a>
-    <a href="#">Как проходит сделка</a>
-    <a href="#">Продажа имущества</a>
-    <a href="#">Клиентам</a>
-    <a href="#">Контакты</a>
-  </nav>
-</header>
-
-<section class="hero">
+  <section class="hero">
   <canvas id="scene" aria-hidden="true"></canvas>
   <div class="hero__content">
     <h1 class="hero__title">Всё начинается<br>с&nbsp;<em>Востока</em></h1>
@@ -399,25 +454,17 @@
       <a class="btn btn--ghost" href="#">Наши филиалы</a>
     </div>
   </div>
-  <button class="color-fab" id="colorFab" type="button" title="Цвет сферы">&#9673;</button>
-  <div class="color-menu" id="colorMenu">
-    <label for="colorPicker">Синий в градиенте</label>
-    <div class="color-row">
-      <input type="color" id="colorPicker" value="#002252">
-      <input type="text" id="colorHex" value="#002252" maxlength="7">
-    </div>
-    <label>Сфера: влево-вправо</label>
-    <input type="range" id="sphereX" min="-6" max="6" value="3.9" step="0.1">
-    <div class="color-row"><span class="value" id="sphereXValue">3.9</span></div>
-    <label>Сфера: вверх-вниз</label>
-    <input type="range" id="sphereY" min="-4" max="4" value="0.8" step="0.1">
-    <div class="color-row"><span class="value" id="sphereYValue">0.8</span></div>
-    <label>Размер сферы</label>
-    <input type="range" id="sphereSize" min="1" max="5" value="2" step="0.1">
-    <div class="color-row"><span class="value" id="sphereSizeValue">2</span></div>
-    <button id="copyParams" type="button" style="padding:8px 14px;border:none;border-radius:10px;background:#0f1b2d;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Скопировать параметры</button>
-  </div>
 </section>
+<div class="scroll-filler">Временный блок — зона прокрутки для проверки липкой строки</div>
+</div>
+
+<script>
+// Липкая вторая строка: схлопывается при скролле, раскрывается только наверху
+const headerBar = document.querySelector('.site-header__bar');
+window.addEventListener('scroll', () => {
+  headerBar.classList.toggle('stuck', window.scrollY > 4);
+}, { passive: true });
+</script>
 
 <script type="module">
 // 3D-сцена грузится только когда нужна: вернуть — убрать класс no-3d с <body>
