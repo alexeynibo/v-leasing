@@ -19,16 +19,31 @@
   html, body { height: 100%; }
   body {
     font-family: "Onest", -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: #ffffff;
-    color: var(--ink);
+    background: #0a1428; /* глубокий тёмно-синий */
+    color: #e8edf5;
   }
 
+  :root {
+    --sec-pad-top: 0px;
+    --ey-size: 13px; --ey-lh: 1.1; --ey-ls: 2.9px; --ey-wt: 400; --ey-transform: uppercase; --ey-gap: 14px;
+    --ttl-size: 45px; --ttl-lh: 1.18; --ttl-ls: 0px; --ttl-wt: 800; --ttl-transform: uppercase; --head-gap: -5px; --all-shift: 0px;
+    --sub-gap: 67px; --sub-size: 16px; --sub-lh: 1.65; --sub-ls: 0px; --sub-wt: 400; --sub-transform: none;
+    --sec-shift: -72px;
+  }
   .hero {
     position: relative;
     width: 100%;
     height: 100vh;
     overflow: hidden;
+    /* временно: вместо 3D-сцены — фоновое изображение */
+    background-color: #0a1428;
+    background-image: url('hero-bg.jpg?v=1');
+    background-repeat: no-repeat;
+    background-position: center calc(var(--hero-bg-y, 50%) + var(--bg-lift, 0px));
+    background-size: var(--bg-h, cover);
   }
+  /* временно скрываем канвас 3D-сцены, чтобы был виден фон */
+  .hero canvas { display: none; }
   .hero canvas {
     position: absolute;
     inset: 0;
@@ -69,41 +84,48 @@
     font-size: 68px;
     line-height: 1.02;
     letter-spacing: 0em;
-    color: #0f1b2d;
+    color: #f2f5fa;
     font-weight: 800;
     text-transform: uppercase;
     margin-bottom: 24px;
   }
   .hero__title em {
     font-style: normal;
+    display: inline-block; /* нужен для transform в анимации лавы */
     background-image: linear-gradient(to top right,
-      #3F80DC 0%, #3F80DC 22%, #153890 48%, #002252 68%, #001129 86%, #000000 100%);
+      #E9B65B 0%, #D68532 16%, #EFC456 33%, #E9B65B 50%,
+      #D68532 66%, #EFC456 83%, #E9B65B 100%);
     /* низ градиента — по базовой линии глифов, без тримминга букв;
        шире слова, чтобы градиент мог «течь» по горизонтали */
-    background-size: 280% calc(100% - 0.16em);
+    background-size: 210% calc(100% - 0.16em);
     background-position: 0% 0;
     background-repeat: no-repeat;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: gradFlow 14s ease-in-out infinite;
+    animation: lavaFlow 11s ease-in-out infinite;
+    filter: hue-rotate(0deg);
   }
-  @keyframes gradFlow {
-    0%, 100% { background-position: 0% 0; }
-    50% { background-position: 100% 0; }
+  /* «Лава»: медленное кипение градиента + лёгкое дыхание и тепловое дрожание */
+  @keyframes lavaFlow {
+    0%, 100% { background-position: 0% 0; transform: scale(1); filter: hue-rotate(0deg); }
+    25% { background-position: 70% 0; transform: scale(1.015); filter: hue-rotate(5deg); }
+    50% { background-position: 100% 0; transform: scale(1); filter: hue-rotate(-4deg); }
+    75% { background-position: 30% 0; transform: scale(1.02); filter: hue-rotate(3deg); }
   }
   .hero__text {
     max-width: 513px;
     font-size: 16px;
     line-height: 1.65;
     letter-spacing: 0em;
-    color: #5b6b80;
+    color: #9fb0c7;
     margin-bottom: 40px;
   }
   .hero__actions {
     display: flex;
     gap: 14px;
     flex-wrap: wrap;
+    margin-left: -3px;
     pointer-events: auto;
   }
   .btn {
@@ -118,18 +140,17 @@
     transition: transform 0.25s ease, box-shadow 0.25s ease;
   }
   .btn--primary {
-    color: #fff;
+    color: #0a1428;
     position: relative;
     overflow: hidden;
     padding-left: 45px;
     padding-right: 45px;
     background-image: radial-gradient(circle at 100% 100%,
-      #FFFFFF 0%, #ABCEFF 18%, #3F80DC 28%, #153890 42%,
-      #002252 57%, #001129 80%, #000000 100%);
+      #E9B65B 0%, #D68532 33%, #EFC456 66%, #E9B65B 100%);
     background-size: 250% 250%;  /* обычное: видна только центральная часть */
     background-position: 50% 50%;
     background-repeat: no-repeat;
-    box-shadow: 0 12px 30px rgba(15, 27, 45, 0.28);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     transition: background-size 0.45s ease, background-position 0.45s ease;
   }
   .btn--primary:hover {
@@ -156,9 +177,9 @@
     transform: translateX(-10px);
   }
   .btn--ghost {
-    background: rgba(255, 255, 255, 0.65);
-    color: var(--ink);
-    border: 1px solid rgba(15, 27, 45, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e8edf5;
+    border: 1px solid rgba(255, 255, 255, 0.25);
     backdrop-filter: blur(8px);
   }
   .btn .arrow {
@@ -171,101 +192,16 @@
     color: #fff;
     font-size: 14px;
   }
-  .color-fab {
-    position: fixed;
-    right: 24px;
-    bottom: 24px;
-    z-index: 10;
-    width: 56px;
-    height: 56px;
-    border: none;
-    border-radius: 50%;
-    background: #ffffff;
-    color: #0f1b2d;
-    font-size: 22px;
-    cursor: pointer;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  }
-  .color-menu {
-    position: fixed;
-    right: 24px;
-    bottom: 92px;
-    z-index: 10;
-    display: none;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px;
-    background: rgba(255, 255, 255, 0.96);
-    border-radius: 16px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
-    font-size: 13px;
-    color: #0f1b2d;
-  }
-  .color-menu.open { display: flex; }
-  .color-menu label { font-weight: 600; }
-  .color-menu input[type="color"] {
-    width: 100%;
-    height: 42px;
-    border: none;
-    border-radius: 10px;
-    background: none;
-    cursor: pointer;
-    padding: 0;
-  }
-  .color-menu input[type="text"] {
-    width: 110px;
-    padding: 8px 10px;
-    border: 1px solid rgba(15, 27, 45, 0.2);
-    border-radius: 8px;
-    font-size: 13px;
-    font-family: monospace;
-    text-transform: uppercase;
-  }
-  .color-row { display: flex; align-items: center; gap: 10px; }
-  body.no-3d #scene,
-  body.no-3d .color-fab,
-  body.no-3d .color-menu { display: none; }
+  body.no-3d #scene { display: none; }
   .hero__content {
     position: absolute;
-    top: 38%;
+    top: 40%;
     transform: translateY(-50%);
     left: max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2));
     right: calc(100vw - max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) - 694px);
     max-width: none;
     padding: 0;
     pointer-events: none;
-  }
-  .text-panel {
-    position: fixed;
-    right: 12px;
-    top: 12px;
-    z-index: 32;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    width: 220px;
-    padding: 14px;
-    background: rgba(255, 255, 255, 0.96);
-    border: 1px solid rgba(15, 27, 45, 0.15);
-    border-radius: 14px;
-    font-size: 12px;
-    color: #0f1b2d;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
-  }
-  .text-panel b { margin-top: 4px; }
-  .text-panel label { display: flex; justify-content: space-between; align-items: center; }
-  .text-panel input[type="range"] { width: 100%; accent-color: #2f6db3; }
-  .text-panel input[type="color"] { width: 36px; height: 22px; border: none; background: none; padding: 0; cursor: pointer; }
-  .text-panel button {
-    margin-top: 6px;
-    padding: 7px 12px;
-    border: none;
-    border-radius: 9px;
-    background: #0f1b2d;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
   }
   /* ─── Шапка: верхняя строка (уезжает при скролле) ─── */
   .site-header {
@@ -275,25 +211,25 @@
     align-items: center;
     justify-content: space-between;
     gap: 30px;
-    height: 32px; /* на 10px ниже прежнего состояния (было ~42px) */
+    height: 42px; /* на 10px выше прежнего состояния */
     padding: 0 max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2));
-    background: #f5f9fd; /* светло-светло голубой */
+    background: #002252; /* верхняя строка — фирменный синий, без прозрачности */
     font-size: 15px;
   }
   .site-header__city {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #5b6b80;
+    color: #93a5c0;
     text-decoration: none;
     transition: color 0.2s ease;
     font-size: 13px;
   }
-  .site-header__city span { border-bottom: 1px dashed rgba(93, 107, 128, 0.5); padding-bottom: 1px; }
-  .site-header__city:hover { color: #2f6db3; }
+  .site-header__city span { border-bottom: 1px dashed rgba(147, 165, 192, 0.5); padding-bottom: 1px; }
+  .site-header__city:hover { color: #e3b558; }
   .site-header__phone {
     font-weight: 700;
-    color: #0f1b2d;
+    color: #f2f5fa;
     text-decoration: none;
     white-space: nowrap;
     font-size: 13px;
@@ -306,16 +242,16 @@
     display: flex;
     align-items: center;
     gap: 30px;
-    padding: 13px max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2));
-    background: #ffffff;
-    border-bottom: 1px solid rgba(15, 27, 45, 0.12);
+    padding: 18px max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2));
+    background: #0a1428;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     transition: padding 0.25s ease;
   }
   .site-header__bar.stuck {
-    padding-top: 8px;
-    padding-bottom: 8px;
+    padding-top: 13px;
+    padding-bottom: 13px;
     /* матовое стекло с небольшой прозрачностью */
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(10, 20, 40, 0.72);
     -webkit-backdrop-filter: blur(28px) saturate(1.15);
     backdrop-filter: blur(28px) saturate(1.15);
   }
@@ -325,91 +261,234 @@
     gap: 34px;
     margin-left: -30px; /* меню ближе к логотипу на 30px */
   }
-  .site-header__nav a { color: #0f1b2d; text-decoration: none; font-weight: 500; white-space: nowrap; }
-  .site-header__nav a:hover { color: #2f6db3; }
+  .site-header__nav a { color: #e8edf5; text-decoration: none; font-weight: 500; white-space: nowrap; }
+  .site-header__nav a:hover { color: #e3b558; }
   .site-header__lk {
     display: inline-flex;
     align-items: center;
     height: 38px;
     padding: 0 22px;
-    background: #002252;
+    background: #c9973f; /* золотой акцент */
     border-radius: 999px;
     font-weight: 600;
-    color: #ffffff;
+    color: #0a1428;
     text-decoration: none;
     white-space: nowrap;
   }
-  .site-header__lk:hover { background: #0a3568; }
+  .site-header__lk:hover { background: #a67c2e; }
   .site-header__logo {
+    position: relative;
     flex-shrink: 0;
-    width: 186px; /* ширина колонки логотипа фиксирована — меню не двигается при его уменьшении */
-    display: flex;
-    align-items: center;
+    width: 186px; /* фиксированная колонка: меню не двигается при сдвиге логотипа */
   }
-  .site-header__logo img { height: 50px; display: block; transition: height 0.25s ease; }
+  .site-header__logo img {
+    position: absolute;
+    left: -3px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 50px;
+    display: block;
+    transition: height 0.25s ease;
+  }
   .site-header__bar.stuck .site-header__logo img { height: 40px; }
-  /* Временный блок — зона для прокрутки (потом заменим контентом) */
-  .scroll-filler {
-    height: 140vh;
-    display: grid;
-    place-items: center;
-    color: #9aa4b2;
+  /* ─── Блок «Направления лизинга» ─── */
+  .services {
+    position: relative; z-index: 1; /* при подтяжке вверх второй экран рисуется поверх первого, а не обрезается под ним */
+    padding: var(--sec-pad-top, 96px) max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) 110px;
+    margin-top: var(--sec-shift, 0px); /* отрицательный отступ подтягивает второй экран вплотную к первому */
+    background: #0a1428;
+  }
+  .services__eyebrow {
+    display: block;
+    font-size: var(--ey-size, 13px);
+    line-height: var(--ey-lh, 1.2);
+    letter-spacing: var(--ey-ls, 1.5px);
+    font-weight: var(--ey-wt, 600);
+    text-transform: var(--ey-transform, uppercase);
+    color: #c9973f;
+    margin-bottom: var(--ey-gap, 14px);
+  }
+  .services__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
+    margin-bottom: var(--head-gap, 20px);
+  }
+  .services__title {
+    font-size: var(--ttl-size, 40px);
+    line-height: var(--ttl-lh, 1.12);
+    letter-spacing: var(--ttl-ls, 0px);
+    font-weight: var(--ttl-wt, 800);
+    text-transform: var(--ttl-transform, none);
+    color: #f2f5fa;
+    margin-bottom: 16px;
+    max-width: 760px;
+  }
+  .services__sub {
+    font-size: var(--sub-size, 16px);
+    line-height: var(--sub-lh, 1.65);
+    letter-spacing: var(--sub-ls, 0px);
+    font-weight: var(--sub-wt, 400);
+    text-transform: var(--sub-transform, none);
+    color: #9fb0c7;
+    max-width: 720px;
+  }
+  .services__all {
+    flex-shrink: 0;
     font-size: 14px;
-    background: linear-gradient(180deg, #ffffff 0%, #f2f5f9 100%);
+    font-weight: 600;
+    color: #e3b558;
+    text-decoration: none;
+    white-space: nowrap;
+    padding-bottom: 6px;
+    transform: translateY(var(--all-shift, 0px));
   }
-  /* Вторая кнопка настройки (шапка) и её панель */
-  .header-fab {
-    position: fixed;
-    right: 24px;
-    bottom: 92px;
-    z-index: 10;
-    width: 56px;
-    height: 56px;
-    border: none;
-    border-radius: 50%;
-    background: #ffffff;
-    color: #0f1b2d;
-    font-size: 17px;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  .services__all:hover { color: #efc456; }
+  .services__grid {
+    display: grid;
+    /* minmax(0,1fr): колонки не растут от длинных слов в заголовках,
+       сетка всегда вписана в поля сайта */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* одинаковая высота всех карточек в обоих рядах */
+    grid-auto-rows: 1fr;
+    gap: 22px;
+    margin-top: var(--sub-gap, 36px);
   }
-  .header-menu { bottom: 160px; }
-  .text-panel {
-    position: fixed;
-    right: 12px;
-    bottom: 12px;
-    z-index: 32;
+  .svc {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    width: 230px;
-    max-height: 82vh;
-    overflow: auto;
-    padding: 14px;
-    background: rgba(255, 255, 255, 0.96);
-    border: 1px solid rgba(15, 27, 45, 0.15);
-    border-radius: 14px;
-    font-size: 12px;
-    color: #0f1b2d;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+    justify-content: flex-end; /* блок заголовок+текст у низа карточки */
+    padding: 182px 51px 60px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.035);
+    text-decoration: none;
+    /* полоскам разрешено выходить за пределы карточки */
+    overflow: visible;
   }
-  .text-panel b { margin-top: 4px; }
-  .text-panel label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .text-panel label.row { justify-content: flex-start; font-weight: 600; }
-  .text-panel input[type="range"] { width: 100%; accent-color: #2f6db3; }
-  .text-panel input[type="color"] { width: 36px; height: 22px; border: none; background: none; padding: 0; cursor: pointer; }
-  .text-panel select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(15,27,45,0.2); }
-  .text-panel button {
-    margin-top: 6px;
-    padding: 7px 12px;
-    border: none;
-    border-radius: 9px;
-    background: #0f1b2d;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
+  /* Ховер-заливка: радиальный градиент, растёт из левого нижнего угла.
+     Радиусы — анимируемые свойства: цвета как бы приезжают из начала
+     градиента в свои позиции */
+  @property --svc-hov-rx {
+    syntax: '<length-percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  @property --svc-hov-ry {
+    syntax: '<length-percentage>';
+    inherits: false;
+    initial-value: 0%;
+  }
+  .svc::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    /* геометрия как в Фигме: центр круга далеко за левым нижним углом,
+       чёрный (100%) достигается у верхней кромки карточки */
+    background: radial-gradient(ellipse var(--svc-hov-rx) var(--svc-hov-ry) at -42% 189%,
+      #73D0F9 0%, #73D0F9 58%, #4582B7 66%, #072B78 77%, #000000 100%);
+    opacity: 0;
+    transition: --svc-hov-rx 0.65s ease, --svc-hov-ry 0.65s ease, opacity 0.45s ease;
+    pointer-events: none;
+  }
+  .svc:hover::before {
+    --svc-hov-rx: 190%;
+    --svc-hov-ry: 174%;
+    opacity: 1;
+  }
+  .svc__title,
+  .svc__text {
+    position: relative; /* поверх ховер-заливки */
+    transition: color 0.4s ease;
+  }
+  /* подпись темнее в покое, при ховере — белая; заголовок всегда белый */
+  .svc__text { color: #7d8ca3; }
+  .svc:hover .svc__text { color: #ffffff; }
+  .svc:hover .svc__icon-img { filter: brightness(0) invert(1); transition: filter 0.4s ease; }
+  /* Тонкие светлые полоски по диагонали, правый верхний угол.
+     Позиция, длина и видимость задаются из панели настроек */
+  /* Тип B: показываются в покое, улетают при ховере.
+     Контейнер обрезает их по границам плитки */
+  .svc__clip {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 round 18px);
+    pointer-events: none;
+  }
+  .svc__stripe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 1px;
+    /* хвост (нижний конец) уходит в прозрачность */
+    background: linear-gradient(to right,
+      rgba(242, 245, 250, 0) 0%,
+      rgba(242, 245, 250, 0.85) 35%,
+      rgba(242, 245, 250, 0.85) 100%);
+    transform-origin: 0 50%;
+    pointer-events: none;
+  }
+  /* Иконка в левом верхнем углу карточки, позиция — из панели настроек */
+  .svc__icon-img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 64px;
+    height: auto;
+    transform: translate(var(--svc-icon-x, 36px), var(--svc-icon-y, 36px));
+    pointer-events: none;
+  }
+  .svc__arrow {
+    position: absolute;
+    /* по высоте — по центру иконки: верх иконки + её половина (32px) − половина стрелки (7px) */
+    top: calc(var(--svc-icon-y, 36px) + 25px);
+    right: 51px;
+    color: #ffffff;
+    display: grid; /* обе стрелки в одной ячейке, одна поверх другой */
+  }
+  .svc__arrow svg {
+    grid-area: 1 / 1;
+  }
+  /* начальные позиции: шеврон на месте, стрелка с хвостом ждёт слева невидимая.
+     Движение задаётся скриптом: любая стрелка движется только вправо */
+  .svc__arrow-plain { transform: translateX(0); opacity: 1; }
+  .svc__arrow-tailed { transform: translateX(-22px); opacity: 0; }
+  .svc__title {
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #f2f5fa;
+    margin-bottom: 10px;
+    padding-right: 40px;
+  }
+  .svc__text {
+    font-size: 16px;
+    line-height: 1.6;
+    color: #7d8ca3;
+  }
+
+  /* ─── Третий экран: «Компания в цифрах» ─── */
+  .stats {
+    position: relative; z-index: 1;
+    background: #0a1428;
+    padding: 100px max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) 110px;
+  }
+  .stats__title {
+    font-size: 45px;
+    line-height: 1.18;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #f2f5fa;
+  }
+  .stats__digit-wrap { margin-top: 60px; display: flex; gap: 60px; }
+  .stats__digit--second { transform: translateX(var(--d3-x, 0px)); }
+    margin-top: 10px; width: 100%; padding: 8px;
+    font-size: 12px; font-weight: 700; font-family: inherit;
+    color: #0a1428; background: #e3b558;
+    border: none; border-radius: 6px; cursor: pointer;
   }
 </style>
 <script type="importmap">
@@ -421,14 +500,14 @@
 }
 </script>
 </head>
-<body>
+<body class="no-3d">
 <header class="site-header">
   <a class="site-header__city" href="#"><span>Казань</span><svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <a class="site-header__phone" href="tel:+78432121290">+7&nbsp;(843)&nbsp;212-12-90</a>
 </header>
 <div class="page">
   <div class="site-header__bar">
-    <a class="site-header__logo" href="#"><img src="logo.png" alt="Восток-лизинг"></a>
+    <a class="site-header__logo" href="#"><img src="logo.svg" alt="Восток-лизинг"></a>
     <nav class="site-header__nav">
       <a href="#">О компании</a>
       <a href="#">Лизинг</a>
@@ -448,15 +527,93 @@
       <a class="btn btn--primary" href="#">
     <span class="btn__label">Направления лизинга</span>
     <svg class="btn__arrow" width="9" height="14" viewBox="0 0 9 14" fill="none" aria-hidden="true">
-      <path d="M1.5 2 L6.5 7 L1.5 12" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M1.5 2 L6.5 7 L1.5 12" stroke="#0a1428" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </a>
       <a class="btn btn--ghost" href="#">Наши филиалы</a>
     </div>
   </div>
 </section>
-<div class="scroll-filler">Временный блок — зона прокрутки для проверки липкой строки</div>
+<section class="services">
+  <span class="services__eyebrow">Направления лизинга</span>
+  <div class="services__head">
+    <h2 class="services__title">Активы для развития вашего бизнеса</h2>
+    <a class="services__all" href="#">Все направления &rarr;</a>
+  </div>
+  <p class="services__sub">Расширяйте автопарк, модернизируйте производство, осваивайте новые направления. Мы&nbsp;финансируем приобретение имущества для&nbsp;реализации ваших бизнес-планов.</p>
+  <div class="services__grid">
+    <a class="svc" href="#">
+      <img class="svc__icon-img" src="svc-icon.svg?v=2" alt="">
+      <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
+      <h3 class="svc__title">Легковые автомобили</h3>
+      <p class="svc__text">Для деловых поездок, мобильности сотрудников и&nbsp;развития корпоративного автопарка.</p>
+    </a>
+    <a class="svc" href="#">
+      <img class="svc__icon-img" src="svc-icon.svg?v=2" alt="">
+      <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
+      <h3 class="svc__title">Легкий коммерческий транспорт</h3>
+      <p class="svc__text">Для организации доставки, выездного обслуживания и&nbsp;пассажирских перевозок.</p>
+    </a>
+    <a class="svc" href="#">
+      <img class="svc__icon-img" src="svc-icon.svg?v=2" alt="">
+      <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
+      <h3 class="svc__title">Грузовые автомобили</h3>
+      <p class="svc__text">Для развития логистики, увеличения объемов перевозок и&nbsp;расширения географии бизнеса.</p>
+    </a>
+    <a class="svc" href="#">
+      <img class="svc__icon-img" src="svc-icon.svg?v=2" alt="">
+      <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
+      <h3 class="svc__title">Спецтехника</h3>
+      <p class="svc__text">Для реализации строительных, дорожных, сельскохозяйственных и&nbsp;других проектов.</p>
+    </a>
+    <a class="svc" href="#">
+      <img class="svc__icon-img" src="svc-icon.svg?v=2" alt="">
+      <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
+      <h3 class="svc__title">Оборудование</h3>
+      <p class="svc__text">Для запуска новых производств, модернизации и&nbsp;увеличения производственных мощностей.</p>
+    </a>
+    <a class="svc" href="#">
+      <img class="svc__icon-img" src="svc-icon.svg?v=2" alt="">
+      <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
+      <h3 class="svc__title">Коммерческая недвижимость</h3>
+      <p class="svc__text">Для бизнеса, офисных, складских и&nbsp;производственных пространств.</p>
+    </a>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="stats__inner">
+    <h2 class="stats__title">Компания в цифрах</h2>
+    <div class="stats__digit-wrap">
+      <svg class="stats__digit" width="160" height="200" viewBox="0 0 160 200" fill="#f2f5fa" aria-hidden="true">
+        <defs>
+          <clipPath id="d2-part1"><polygon points="0,0 153,0 0,153"/></clipPath>
+          <clipPath id="d2-part2"><polygon points="153,0 160,0 160,200 0,200 0,153"/></clipPath>
+        </defs>
+        <text x="8" y="168" font-size="180" font-weight="800" textLength="150" lengthAdjust="spacingAndGlyphs" clip-path="url(#d2-part1)">2</text>
+        <g clip-path="url(#d2-part2)">
+          <g transform="translate(-9,9)">
+            <text x="8" y="168" font-size="180" font-weight="800" textLength="150" lengthAdjust="spacingAndGlyphs">2</text>
+          </g>
+        </g>
+      </svg>
+      <svg class="stats__digit stats__digit--second" width="160" height="200" viewBox="0 0 160 200" fill="#f2f5fa" aria-hidden="true">
+        <defs>
+          <clipPath id="d3-part1"><polygon points="0,0 90,0 0,90"/></clipPath>
+          <clipPath id="d3-part2"><polygon points="90,0 160,0 160,200 0,200 0,90"/></clipPath>
+        </defs>
+        <text x="8" y="168" font-size="180" font-weight="800" textLength="150" lengthAdjust="spacingAndGlyphs" clip-path="url(#d3-part1)">2</text>
+        <g clip-path="url(#d3-part2)">
+          <g transform="translate(12,-12)">
+            <text x="8" y="168" font-size="180" font-weight="800" textLength="150" lengthAdjust="spacingAndGlyphs">2</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
 </div>
+
 
 <script>
 // Липкая вторая строка: схлопывается при скролле, раскрывается только наверху
@@ -464,6 +621,230 @@ const headerBar = document.querySelector('.site-header__bar');
 window.addEventListener('scroll', () => {
   headerBar.classList.toggle('stuck', window.scrollY > 4);
 }, { passive: true });
+
+// Панель настройки полосок карточек
+const CARD_KEY = 'svcLabStateV10';
+const PANEL_SIDE_KEY = 'svcPanelSide';
+// Все шесть карточек настраиваются панелью; зафиксированные ранее
+// конфиги становятся начальными значениями своих карточек
+const TUNABLE_CARDS = [0, 1, 2, 3, 4, 5];
+const stripeDefaults = [
+  { x: 142, y: 74,  len: 127, on: true },
+  { x: 152, y: 161, len: 71,  on: true },
+  { x: 259, y: 142, len: 45,  on: true },
+  { x: 358, y: 118, len: 60,  on: true },
+  { x: -14, y: 380, len: 48,  on: true },
+  { x: 277, y: 435, len: 58,  on: true }
+];
+let cardState = { tuning: 2, cards: {} };
+function tuningStripes() {
+  return cardState.cards[cardState.tuning];
+}
+
+// Полоски двух типов на каждой карточке:
+// A — скрыты в покое, прилетают при ховере, улетают при уходе (заморожены, без панели)
+// B — видны в покое, улетают при ховере, прилетают при уходе (управляются панелью)
+const stripeEls = [];
+const stripeElsB = [];
+document.querySelectorAll('.svc').forEach(card => {
+  const arr = [];
+  for (let i = 0; i < 6; i++) {
+    const el = document.createElement('span');
+    el.className = 'svc__stripe';
+    card.appendChild(el);
+    arr.push(el);
+  }
+  stripeEls.push(arr);
+  const clip = document.createElement('span');
+  clip.className = 'svc__clip';
+  const arrB = [];
+  for (let i = 0; i < 3; i++) {
+    const el = document.createElement('span');
+    el.className = 'svc__stripe';
+    clip.appendChild(el);
+    arrB.push(el);
+  }
+  card.appendChild(clip);
+  stripeElsB.push(arrB);
+});
+
+// Геометрия полёта: 'rest' — точка стояния, 'in' — снизу-слева, 'out' — вверх-вправо
+const STRIPE_SLIDE = 70;   // сдвиг вдоль оси за пределы точки стояния
+const STRIPE_GROW = 90;    // на сколько длиннее во время полёта
+const STRIPE_DURATION = 350;
+const svcHovered = stripeEls.map(() => false);
+// Тип A зафиксирован: собственная геометрия, панель его не меняет
+const stripeFixedA = [
+  { x: 142, y: 74,  len: 127 },
+  { x: 152, y: 161, len: 71  },
+  { x: 259, y: 142, len: 45  },
+  { x: 358, y: 118, len: 60  },
+  { x: -14, y: 380, len: 48  },
+  { x: 277, y: 435, len: 58  }
+];
+function stripeGeometry(s, mode) {
+  if (mode === 'rest') return { x: s.x, y: s.y, len: s.len };
+  const d = mode === 'out' ? STRIPE_SLIDE : -STRIPE_SLIDE;
+  return { x: s.x + d, y: s.y - d, len: s.len + STRIPE_GROW };
+}
+function stripeTransform(g) {
+  return 'translate(' + g.x + 'px, ' + g.y + 'px) rotate(-45deg)';
+}
+// Тип A в покое: всегда в точке прилёта, невидим
+function paintCardA(idx) {
+  stripeFixedA.forEach((s, i) => {
+    const el = stripeEls[idx][i];
+    const g = stripeGeometry(s, 'in');
+    el.style.width = g.len + 'px';
+    el.style.opacity = '0';
+    el.style.transform = stripeTransform(g);
+  });
+}
+// Тип B в покое: стоит в заданной позиции, виден если включён.
+// Первая карточка зафиксирована отдельно, остальные управляются панелью
+const stripeFixedB1 = [
+  { x: 141, y: 28,  len: 43,  on: true },
+  { x: 129, y: 133, len: 71,  on: true },
+  { x: -23, y: 175, len: 51,  on: true },
+  { x: 276, y: 187, len: 114, on: true },
+  { x: 86,  y: 449, len: 69,  on: true },
+  { x: 244, y: 409, len: 104, on: true }
+];
+// Вторая карточка тоже зафиксирована
+const stripeFixedB2 = [
+  { x: 127, y: 72,  len: 43,  on: true },
+  { x: 204, y: 91,  len: 132, on: true },
+  { x: 224, y: 186, len: 79,  on: true },
+  { x: -47, y: 242, len: 114, on: true },
+  { x: 98,  y: 449, len: 69,  on: true },
+  { x: 300, y: 331, len: 147, on: true }
+];
+// Четвёртая карточка зафиксирована
+const stripeFixedB4 = [
+  { x: 125, y: 42,  len: 97,  on: true },
+  { x: 171, y: 97,  len: 161, on: true },
+  { x: 27,  y: 208, len: 108, on: true },
+  { x: 221, y: 177, len: 90,  on: true },
+  { x: 186, y: 413, len: 61,  on: true },
+  { x: 303, y: 274, len: 147, on: true }
+];
+// Прозрачность полосок типа B в состоянии покоя
+const STRIPE_B_REST_OPACITY = 0.25;
+// Начальные значения карточек: ранее зафиксированные конфиги для 1, 2, 4,
+// общие дефолты для остальных; дальше все шесть редактируются панелью
+const CARD_INITIAL = {
+  0: stripeFixedB1,
+  1: stripeFixedB2,
+  2: [
+    { x: 82,  y: 173, len: 127, on: true },
+    { x: 280, y: 437, len: 110, on: true },
+    { x: 289, y: 248, len: 141, on: true }
+  ],
+  3: stripeFixedB4
+};
+(function initCardConfigs() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(CARD_KEY)); } catch (e) {}
+  if (saved && saved.cards) {
+    if (TUNABLE_CARDS.includes(saved.tuning)) cardState.tuning = saved.tuning;
+    TUNABLE_CARDS.forEach(idx => {
+      const base = CARD_INITIAL[idx] || stripeDefaults;
+      if (Array.isArray(saved.cards[idx]) && saved.cards[idx].length >= 3) {
+        cardState.cards[idx] = base.map((d, i) => ({ ...d, ...(saved.cards[idx][i] || {}) }));
+      }
+    });
+  }
+  TUNABLE_CARDS.forEach(idx => {
+    if (!Array.isArray(cardState.cards[idx])) {
+      cardState.cards[idx] = (CARD_INITIAL[idx] || stripeDefaults).map(s => ({ ...s }));
+    }
+  });
+})();
+function bConfig(idx) {
+  return cardState.cards[idx];
+}
+// Параллакс отключён: смещения обнулены, обработчик скролла не подписан
+const parallaxY = stripeEls.map(() => 0);
+// В состоянии покоя на карточке видны три полоски
+const STRIPE_B_REST_COUNT = 3;
+function paintCardB(idx) {
+  stripeElsB[idx].forEach((el, i) => {
+    const s = bConfig(idx)[i];
+    const g = stripeGeometry(s, 'rest');
+    el.style.width = g.len + 'px';
+    el.style.opacity = (s.on && i < STRIPE_B_REST_COUNT) ? String(STRIPE_B_REST_OPACITY) : '0';
+    el.style.transform = stripeTransform({ x: g.x, y: g.y + (parallaxY[idx] || 0), len: g.len });
+  });
+}
+function paintStripes() {
+  stripeEls.forEach((_, idx) => { paintCardA(idx); paintCardB(idx); });
+}
+// Атомарный полёт с явными ключевыми кадрами: стартовая точка не зависит
+// от того, где полоски оказались после прошлого полёта
+function flyStripes(elements, config, fromMode, toMode, restOpacity, visibleCount, parallax, duration) {
+  const py = parallax || 0;
+  elements.forEach((el, i) => {
+    const s = config[i];
+    el.getAnimations().forEach(a => a.cancel());
+    if (!s || s.on === false || i >= visibleCount) {
+      el.style.opacity = '0';
+      return;
+    }
+    const g0 = stripeGeometry(s, fromMode);
+    const g1 = stripeGeometry(s, toMode);
+    const t0 = stripeTransform({ x: g0.x, y: g0.y + py, len: g0.len });
+    const t1 = stripeTransform({ x: g1.x, y: g1.y + py, len: g1.len });
+    // конечное состояние сразу в inline: когда анимация закончится, виден он
+    el.style.width = g1.len + 'px';
+    el.style.opacity = (toMode === 'rest') ? String(restOpacity) : '0';
+    el.style.transform = t1;
+    el.animate([
+      { transform: t0, opacity: fromMode === 'rest' ? restOpacity : 0, width: g0.len + 'px' },
+      { transform: t1, opacity: toMode === 'rest' ? restOpacity : 0, width: g1.len + 'px' }
+    ], { duration: duration, delay: i * 45, easing: 'ease', fill: 'backwards' });
+  });
+}
+const STRIPE_FLY_IN = 550;   // прилёт — дольше
+const STRIPE_FLY_OUT = 350;  // улёт — как было
+// Смена стрелок: любая стрелка движется только вправо — видимая уезжает
+// вправо с фейдом, скрытая мгновенно встаёт слева и приезжает в позицию
+function animateArrow(card, entering) {
+  const plain = card.querySelector('.svc__arrow-plain');
+  const tailed = card.querySelector('.svc__arrow-tailed');
+  const show = entering ? tailed : plain;   // кто приезжает
+  const hide = entering ? plain : tailed;   // кто уезжает
+  [plain, tailed].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+  // уезжающая — вправо с фейдом
+  hide.style.transform = 'translateX(22px)';
+  hide.style.opacity = '0';
+  hide.animate(
+    [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(22px)', opacity: 0 }],
+    { duration: 300, easing: 'ease', fill: 'backwards' }
+  );
+  // приезжающая — мгновенно слева, затем в позицию движением вправо
+  show.style.transform = 'translateX(0)';
+  show.style.opacity = '1';
+  show.animate(
+    [{ transform: 'translateX(-22px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
+    { duration: 300, easing: 'ease', fill: 'backwards' }
+  );
+}
+document.querySelectorAll('.svc').forEach((card, idx) => {
+  card.addEventListener('mouseenter', () => {
+    svcHovered[idx] = true;
+    animateArrow(card, true);
+    flyStripes(stripeEls[idx], stripeFixedA, 'in', 'rest', 1, 6, 0, STRIPE_FLY_IN);               // A прилетает
+    flyStripes(stripeElsB[idx], bConfig(idx), 'rest', 'out', STRIPE_B_REST_OPACITY, STRIPE_B_REST_COUNT, parallaxY[idx], STRIPE_FLY_OUT); // B улетает
+  });
+  card.addEventListener('mouseleave', () => {
+    svcHovered[idx] = false;
+    animateArrow(card, false);
+    flyStripes(stripeEls[idx], stripeFixedA, 'rest', 'out', 1, 6, 0, STRIPE_FLY_OUT);               // A улетает
+    flyStripes(stripeElsB[idx], bConfig(idx), 'in', 'rest', STRIPE_B_REST_OPACITY, STRIPE_B_REST_COUNT, parallaxY[idx], STRIPE_FLY_IN);  // B прилетает снизу
+  });
+});
+
+paintStripes();
 </script>
 
 <script type="module">
