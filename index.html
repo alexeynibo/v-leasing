@@ -776,6 +776,34 @@
   /* Горизонтальный клиппинг отлетающих полосок/лучей: не дают создавать поле справа, карточки внутри могут выпускать полоски */
   .services, .stats { overflow-x: clip; }
 
+
+  /* ─── Адаптация для широких экранов от 1920px ─── */
+  @media (min-width: 1920px) {
+    .hero { height: 70vh; }
+    .hero__content {
+      top: calc(35vh + 15px);
+      right: calc(100vw - max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) - 860px);
+    }
+    .hero__title { font-size: 84px; max-width: 860px; margin-bottom: 28px; }
+    .hero__text { font-size: 19px; max-width: 610px; margin-bottom: 46px; }
+    .hero .btn { font-size: 18.5px; padding: 18px 30px; }
+    .hero .btn--primary { padding-left: 52px; padding-right: 52px; }
+    .hero .btn--ghost { width: 210px; }
+
+    .svc__title { margin-top: 130px; }
+
+    .stats__grid { row-gap: 105px; }
+    .stats__num { font-size: 150px; }
+    .plus-col { transform: translateY(3.75px); }
+    .plus { font-size: 100px; transform: translate(2.5px, 11.25px); }
+    .plus-cap { font-size: 30px; transform: translate(12.5px, 3.75px); }
+    .mesto-cap { font-size: 23.75px; transform: translate(7.5px, 26.25px) rotate(180deg); }
+    .stats__cell:nth-child(1) .stats__num { transform: translateX(-2.5px); }
+    .stats__cell:nth-child(2) .stats__num { transform: translateX(-6.25px); }
+    .stats__cell:nth-child(3) .stats__num { transform: translateX(-13.75px); }
+    .stats__cell:nth-child(4) .stats__num { transform: translateX(-6.25px); }
+    .stats__cell:nth-child(5) .stats__num { transform: translateX(-21.25px); }
+  }
 </style>
 <script type="importmap">
 {
@@ -1761,22 +1789,25 @@ paintStripes();
     return 'polygon(' + [A, B, C2, D2].map(p => p[0].toFixed(2) + 'px ' + p[1].toFixed(2) + 'px').join(', ') + ')';
   }
 
+  let curK = 1;
   const moveState = new Array(5).fill(null);
   const digitsRef = nums.map(num => num.querySelector(':scope > .digits-wrap > .stats__digits:not(.digits-clone)'));
   const lineCenters = nums.map(() => ({ x: 0, y: 0 }));
 
   function applyAll() {
     const nx = -Math.sin(rad), ny = Math.cos(rad);
+    curK = (parseFloat(getComputedStyle(nums[0]).fontSize) || 120) / 120;
+    const k = curK;
     lines.forEach((el, i) => {
       const p = cfg.pos[i];
-      el.style.left = p.x + 'px';
-      el.style.top = p.y + 'px';
+      el.style.left = (p.x * k).toFixed(2) + 'px';
+      el.style.top = (p.y * k).toFixed(2) + 'px';
       el.style.width = cfg.len + 'px';
       const lR = el.getBoundingClientRect();
       lineCenters[i] = { x: lR.left + lR.width / 2, y: lR.top + lR.height / 2 };
     });
     beams.forEach((b, i) => {
-      b.style.width = BEAM_LENS[i] + 'px';
+      b.style.width = (BEAM_LENS[i] * k).toFixed(1) + 'px';
     });
     digitWraps.forEach((wrap, i) => {
       if (!wrap) return;
@@ -1833,7 +1864,7 @@ paintStripes();
       const W = sR.width, H = sR.height;
       const cutLX = lcX - sR.left, cutLY = lcY - sR.top;
       sh.style.clipPath = halfPlanePolyLocal(cutLX, cutLY, nx, ny, 1, 0);
-      const exX = cutLX + nx * 28, exY = cutLY + ny * 28;
+      const exX = cutLX + nx * 28 * k, exY = cutLY + ny * 28 * k;
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W.toFixed(2) + '" height="' + H.toFixed(2) + '" viewBox="0 0 ' + W.toFixed(2) + ' ' + H.toFixed(2) + '">' +
         '<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="' + cutLX.toFixed(2) + '" y1="' + cutLY.toFixed(2) + '" x2="' + exX.toFixed(2) + '" y2="' + exY.toFixed(2) + '">' +
         '<stop offset="0" stop-color="#060e20" stop-opacity="0.7"/>' +
@@ -1860,9 +1891,10 @@ paintStripes();
 
   function applyMotion(nowMs) {
     const tSec = nowMs / 1000;
+    const k = curK;
     moveState.forEach((st, i) => {
       if (!st) return;
-      const len = BEAM_LENS[i];
+      const len = BEAM_LENS[i] * k;
       let baseOff = offsets[i] || 0, baseScale = scales[i] || 1, swayFactor = 1, shOp = 1;
       let beamOp = 0, sPos = 0;
 
@@ -1879,7 +1911,7 @@ paintStripes();
         if (start === null || nowMs < start) {
           if (!appearDone[i]) {
             cells[i].style.opacity = '0';
-            cells[i].style.translate = '0 ' + RISE_PX + 'px';
+            cells[i].style.translate = '0 ' + (RISE_PX * k) + 'px';
           }
           baseOff = 0; baseScale = 1; swayFactor = 0; shOp = 0;
         } else {
@@ -1887,7 +1919,7 @@ paintStripes();
           if (elapsed < aDur) {
             const eA = easeOutCubic(clamp01(elapsed / aDur));
             cells[i].style.opacity = eA.toFixed(4);
-            cells[i].style.translate = '0 ' + (RISE_PX * (1 - eA)).toFixed(2) + 'px';
+            cells[i].style.translate = '0 ' + (RISE_PX * k * (1 - eA)).toFixed(2) + 'px';
           } else if (!appearDone[i]) {
             cells[i].style.opacity = '1';
             cells[i].style.translate = '0px';
@@ -1903,7 +1935,8 @@ paintStripes();
               beamOp = smoothStep(0, 0.05, beamT) * (1 - smoothStep(BEAM_FADE_START[i], tBeam, beamT)) * 0.95;
             }
             // позиция середины кометы вдоль линии: голова на SPEED*(beamT - T_HEAD_TO_CENTER) от центра
-            sPos = -len / 2 - SPEED_BEAM * T_HEAD_TO_CENTER + SPEED_BEAM * beamT;
+            const spB = SPEED_BEAM * k;
+            sPos = -len / 2 - spB * T_HEAD_TO_CENTER + spB * beamT;
             // разрез почти сразу после полного появления: голова доходит до центра через 0.07 с после fullOp + микроразброс 0–75 мс
             const sepT = beamT - T_HEAD_TO_CENTER - (SEP_JITTER[i] || 0);
             if (sepT <= 0) {
@@ -1923,7 +1956,7 @@ paintStripes();
 
       const ph = i * 1.65 + (i === 2 ? 0.7 : 0);
       const w = 2 * Math.PI / (5.2 + i * 0.33);
-      const off = baseOff + swayFactor * AMP_SHIFT * Math.sin(tSec * w + ph);
+      const off = (baseOff + swayFactor * AMP_SHIFT * Math.sin(tSec * w + ph)) * k;
       const sc = baseScale * (1 + swayFactor * AMP_SCALE * Math.sin(tSec * w * 0.83 + ph + 1.1));
       const dx = off * Math.cos(rad), dy = off * Math.sin(rad);
       st.el.style.transform = 'translate(' + dx.toFixed(3) + 'px, ' + dy.toFixed(3) + 'px) scale(' + sc.toFixed(4) + ')';
@@ -1935,11 +1968,11 @@ paintStripes();
         beams[i].style.opacity = beamOp.toFixed(3);
         if (beamOp > 0.001) {
           beams[i].style.visibility = 'visible';
-          beams[i].style.transform = 'translate(' + cfg.pos[i].x.toFixed(1) + 'px, ' + cfg.pos[i].y.toFixed(1) + 'px) rotate(' + LINE_ANGLE + 'deg) translate(' + (sPos - len / 2).toFixed(2) + 'px, -50%)';
+          beams[i].style.transform = 'translate(' + (cfg.pos[i].x * k).toFixed(1) + 'px, ' + (cfg.pos[i].y * k).toFixed(1) + 'px) rotate(' + LINE_ANGLE + 'deg) translate(' + (sPos - len / 2).toFixed(2) + 'px, -50%)';
         } else {
           // после полёта/до старта невидимый луч паркуем внутри числа — иначе с opacity:0 он растягивает scrollWidth вправо
           beams[i].style.visibility = 'hidden';
-          beams[i].style.transform = 'translate(' + cfg.pos[i].x.toFixed(1) + 'px, ' + cfg.pos[i].y.toFixed(1) + 'px) rotate(' + LINE_ANGLE + 'deg)';
+          beams[i].style.transform = 'translate(' + (cfg.pos[i].x * k).toFixed(1) + 'px, ' + (cfg.pos[i].y * k).toFixed(1) + 'px) rotate(' + LINE_ANGLE + 'deg)';
         }
       }
     });
