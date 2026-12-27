@@ -16,7 +16,16 @@
     --bg: #eef1f5;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { height: 100%; }
+  .page {
+    padding-bottom: 100px; /* нижний отступ страницы от контента */
+    background-color: #0a1428;
+    /* плавный переход в чёрный в самом низу */
+    background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.4) 50%, rgba(0, 0, 0, 0.8) 80%, rgba(0, 0, 0, 1) 100%);
+    background-repeat: no-repeat;
+    background-position: center bottom;
+    background-size: 100% 520px;
+  }
+  html, body { height: 100%; overflow-x: clip; /* без горизонтальной прокрутки/поля справа; clip не ломает sticky */ }
   body {
     font-family: "Onest", -apple-system, "Segoe UI", Roboto, sans-serif;
     background: #0a1428; /* глубокий тёмно-синий */
@@ -33,14 +42,29 @@
   .hero {
     position: relative;
     width: 100%;
-    height: 100vh;
+    height: 100vh; /* фиксированная высота — нижний край hero и следующие секции не зависят от высоты шапки */
+    margin-top: calc(-1 * var(--hero-pull, 0px)); /* фон hero заходит под строки шапки */
     overflow: hidden;
-    /* временно: вместо 3D-сцены — фоновое изображение */
-    background-color: #0a1428;
-    background-image: url('hero-bg.jpg?v=1');
-    background-repeat: no-repeat;
-    background-position: center calc(var(--hero-bg-y, 50%) + var(--bg-lift, 0px));
-    background-size: var(--bg-h, cover);
+  }
+  /* самый дальний слой: горизонтальный параллакс, ход ±60px,
+     запас 80px с каждой стороны рассчитан под 2560px */
+  /* все фоновые слои hero в одной обёртке: от уровня ниже кнопок ко низу блока
+     всё плавно уходит в прозрачность */
+  .hero__bg {
+    position: absolute;
+    top: 0; bottom: 0; left: 0; right: 0;
+    z-index: 0;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 48%, transparent calc(100% - 88px)); /* плавный уход в прозрачность до низа hero и выше перекрытия .services (72px) */
+    mask-image: linear-gradient(to bottom, #000 0%, #000 48%, transparent calc(100% - 88px));
+  }
+  .hero__far {
+    position: absolute;
+    top: 0; bottom: 0; left: -40px;
+    width: calc(100% + 80px);
+    z-index: 0;
+    background: url('hero-bg-far-hd.jpg?v=1') center bottom / cover no-repeat;
+    will-change: transform;
   }
   /* временно скрываем канвас 3D-сцены, чтобы был виден фон */
   .hero canvas { display: none; }
@@ -181,6 +205,62 @@
     color: #e8edf5;
     border: 1px solid rgba(255, 255, 255, 0.25);
     backdrop-filter: blur(8px);
+    position: relative;
+    width: 181.5px; /* фиксированная ширина: разрядка букв не меняет размер кнопки */
+    justify-content: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+    transition: color 0.3s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .btn--ghost:hover,
+  .btn--ghost:focus-visible {
+    color: #e3b558;
+  }
+  .ghost-label {
+    position: relative;
+    display: inline-block;
+  }
+  .ghost-label::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(circle 42px at var(--sx, 50%) var(--sy, 50%),
+      rgba(255, 250, 232, 0.95) 0%,
+      rgba(255, 246, 220, 0.8) 35%,
+      rgba(255, 240, 200, 0.35) 65%,
+      rgba(255, 240, 200, 0) 100%);
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .btn--ghost:hover .ghost-label::after,
+  .btn--ghost:focus-visible .ghost-label::after {
+    opacity: 1;
+  }
+  /* Золотое СВЕЧЕНИЕ на контуре: внешний слой фильтруется ПОСЛЕ маски внутреннего —
+     поэтому ореол не срезается кольцевой маской и светится наружу от контура */
+  .ghost-glow {
+    /* inset:-1px выводит слой ровно на border-box кнопки — штрих ложится точно на центр рамки */
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .ghost-glow svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .btn--ghost:hover .ghost-glow,
+  .btn--ghost:focus-visible .ghost-glow {
+    opacity: 1;
   }
   .btn .arrow {
     display: inline-grid;
@@ -195,7 +275,7 @@
   body.no-3d #scene { display: none; }
   .hero__content {
     position: absolute;
-    top: 40%;
+    top: calc(40vh + 127px); /* фиксированная исходная точка — заголовок hero не сдвигается при настройке высоты шапки */
     transform: translateY(-50%);
     left: max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2));
     right: calc(100vw - max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) - 694px);
@@ -211,9 +291,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 30px;
-    height: 42px; /* на 10px выше прежнего состояния */
+    height: auto;
     padding: 0 max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2));
-    background: #002252; /* верхняя строка — фирменный синий, без прозрачности */
+    padding-top: 11.5px; /* зашитые поля первой строки: верх 11.5, низ 0 по JSON пользователя */
+    padding-bottom: 0px;
+    background: rgba(10, 20, 40, var(--hdr-alpha, 0.35)); /* общая с меню прозрачность: плавно меняется при скролле */
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
     font-size: 15px;
   }
   .site-header__city {
@@ -233,8 +317,9 @@
     text-decoration: none;
     white-space: nowrap;
     font-size: 13px;
+      transform: translateY(2px); /* телефон на 2px ниже, не влияет на высоту строки */
   }
-  /* ─── Липкая вторая строка: +10px в обычном состоянии, схлопывается при скролле ─── */
+  /* ─── Липкая вторая строка: увеличенная высота в обычном состоянии, схлопывается при скролле ─── */
   .site-header__bar {
     position: sticky;
     top: 0;
@@ -242,16 +327,18 @@
     display: flex;
     align-items: center;
     gap: 30px;
-    padding: 18px max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2));
-    background: #0a1428;
+    padding: 18px max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) 23px; /* зашито: верх 18px (JSON), низ 23px */
+    background: rgba(10, 20, 40, var(--hdr-alpha, 0.35)); /* общая с верхней строкой переменная — без стыка */
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-    transition: padding 0.25s ease;
+    transition: padding 0.25s ease, backdrop-filter 0.35s ease, -webkit-backdrop-filter 0.35s ease;
   }
   .site-header__bar.stuck {
     padding-top: 13px;
     padding-bottom: 13px;
     /* матовое стекло с небольшой прозрачностью */
-    background: rgba(10, 20, 40, 0.72);
+    background: rgba(10, 20, 40, var(--hdr-alpha, 0.7)); /* фон меню в состоянии .stuck — общая плавная переменная */
     -webkit-backdrop-filter: blur(28px) saturate(1.15);
     backdrop-filter: blur(28px) saturate(1.15);
   }
@@ -294,9 +381,9 @@
   /* ─── Блок «Направления лизинга» ─── */
   .services {
     position: relative; z-index: 1; /* при подтяжке вверх второй экран рисуется поверх первого, а не обрезается под ним */
-    padding: var(--sec-pad-top, 96px) max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) 110px;
+    padding: var(--sec-pad-top, 96px) max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) 55px; /* нижний зазор до следующего блока уменьшен в 2 раза */
     margin-top: var(--sec-shift, 0px); /* отрицательный отступ подтягивает второй экран вплотную к первому */
-    background: #0a1428;
+    background: linear-gradient(to bottom, rgba(10, 20, 40, 0) 0px, #0a1428 72px); /* мягкий вход от прозрачного к #0a1428 в зоне перекрытия низа hero (72px) — вёрстка не сдвигается */
   }
   .services__eyebrow {
     display: block;
@@ -336,15 +423,67 @@
   }
   .services__all {
     flex-shrink: 0;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    line-height: 1;
     color: #e3b558;
-    text-decoration: none;
+    text-transform: uppercase;
     white-space: nowrap;
-    padding-bottom: 6px;
+    text-decoration: underline;
+    text-decoration-color: rgba(227, 181, 88, 0.3); /* запас для старых браузеров */
+    text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+    text-underline-offset: 4.5px;
+    text-decoration-thickness: 1px;
     transform: translateY(var(--all-shift, 0px));
   }
-  .services__all:hover { color: #efc456; }
+  /* стрелка у ссылки: две галочки в одной ячейке, при ховере меняются
+     съездом вправо (как в карточках), посадка по центру текста − 2px */
+  .all-arrow {
+    display: inline-grid;
+    margin-left: 20px;
+    vertical-align: middle;
+    transform: translateY(-2px);
+  }
+  .all-arrow svg {
+    grid-area: 1 / 1;
+  }
+  .all-arrow-plain { transform: translateX(0); opacity: 1; }
+  .all-arrow-tailed { transform: translateX(-22px); opacity: 0; }
+  /* блик: одиночная полоса (no-repeat — без повторов), один прогон при наведении */
+  .services__all {
+    transition: text-decoration-color 0.3s ease;
+  }
+  .services__all-txt {
+    background-image:
+      linear-gradient(105deg,
+        transparent 38%, rgba(255, 248, 230, 0.9) 46%,
+        rgba(255, 248, 230, 0.9) 54%, transparent 62%),
+      linear-gradient(#e3b558, #e3b558);
+    background-size: 250% 100%, 100% 100%;
+    background-repeat: no-repeat, no-repeat;
+    background-position: 130% 0, 0 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  .services__all:hover .services__all-txt,
+  .services__all:focus-visible .services__all-txt {
+    animation: allSheen 1.2s ease 1 both;
+  }
+  /* заезд → короткая задержка с пиком по центру («АПРА») → медленный уезд */
+  /* непрерывный прогон без задержки: за правым краем → через центр → за левым */
+  @keyframes allSheen {
+    0%   { background-position: 130% 0, 0 0; }
+    100% { background-position: -60% 0, 0 0; }
+  }
+  /* подчёркивание при наведении — полная непрозрачность */
+  .services__all:hover,
+  .services__all:focus-visible {
+    text-decoration-color: rgba(227, 181, 88, 1); /* запас для старых браузеров */
+    text-decoration-color: color-mix(in srgb, currentColor 100%, transparent);
+  }
   .services__grid {
     display: grid;
     /* minmax(0,1fr): колонки не растут от длинных слов в заголовках,
@@ -359,8 +498,8 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end; /* блок заголовок+текст у низа карточки */
-    padding: 182px 51px 60px;
+    justify-content: flex-start; /* блок заголовок+текст сразу под иконкой */
+    padding: 36px 40px 40px 40px; /* верх под иконку, боковые и нижнее — по полям */
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.035);
     text-decoration: none;
@@ -437,14 +576,14 @@
     top: 0;
     width: 64px;
     height: auto;
-    transform: translate(var(--svc-icon-x, 36px), var(--svc-icon-y, 36px));
+    transform: translate(var(--svc-icon-x, 32px), var(--svc-icon-y, 36px));
     pointer-events: none;
   }
   .svc__arrow {
     position: absolute;
     /* по высоте — по центру иконки: верх иконки + её половина (32px) − половина стрелки (7px) */
     top: calc(var(--svc-icon-y, 36px) + 25px);
-    right: 51px;
+    right: 46px;
     color: #ffffff;
     display: grid; /* обе стрелки в одной ячейке, одна поверх другой */
   }
@@ -456,25 +595,28 @@
   .svc__arrow-plain { transform: translateX(0); opacity: 1; }
   .svc__arrow-tailed { transform: translateX(-22px); opacity: 0; }
   .svc__title {
-    font-size: 28px;
-    line-height: 1.15;
-    font-weight: 700;
+    font-size: 20px;
+    line-height: 1.19;
+    font-weight: 600;
+    letter-spacing: 0.4px;
     text-transform: uppercase;
     color: #f2f5fa;
+    margin-top: 105px; /* нижняя граница иконки (36+64) + зазор 41 = 141px от верха плитки; минус поле сверху 36 */
     margin-bottom: 10px;
-    padding-right: 40px;
   }
   .svc__text {
-    font-size: 16px;
-    line-height: 1.6;
+    font-size: 14px;
+    line-height: 1.3;
+    font-weight: 300;
+    letter-spacing: 0.05px;
     color: #7d8ca3;
   }
 
   /* ─── Третий экран: «Компания в цифрах» ─── */
   .stats {
     position: relative; z-index: 1;
-    background: #0a1428;
-    padding: 100px max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) 110px;
+    background: transparent; /* фон и нижний градиент общие на .page — переход бесшовный */
+    padding: 50px max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) 110px; /* верхний зазор уменьшен в 2 раза (было 100px) */
   }
   .stats__title {
     font-size: 45px;
@@ -483,13 +625,157 @@
     text-transform: uppercase;
     color: #f2f5fa;
   }
-  .stats__digit-wrap { margin-top: 60px; display: flex; gap: 60px; }
-  .stats__digit--second { transform: translateX(var(--d3-x, 0px)); }
-    margin-top: 10px; width: 100%; padding: 8px;
-    font-size: 12px; font-weight: 700; font-family: inherit;
-    color: #0a1428; background: #e3b558;
-    border: none; border-radius: 6px; cursor: pointer;
+  .stats__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 32px;
   }
+  .stats__grid {
+    margin-top: 13px; /* зашитое расстояние от заголовка по JSON пользователя */
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 24px;
+    row-gap: 80px;
+    align-items: start;
+  }
+  .stats__cell { display: flex; flex-direction: column; align-items: flex-start; }
+  .stats__cell:nth-child(1) .stats__num { transform: translateX(-2px); }
+  .stats__cell:nth-child(2) .stats__num { transform: translateX(-5px); }
+  .stats__cell:nth-child(3) .stats__num { transform: translateX(-11px); }
+  .stats__cell:nth-child(4) .stats__num { transform: translateX(-5px); }
+  .stats__cell:nth-child(5) .stats__num { transform: translateX(-17px); }
+  /* последняя колонка первой строки: подпись не должна уйти за правый край страницы */
+  .stats__cell:nth-child(3) .stats__cap { max-width: 240px; } /* единая зашитая ширина подписей */
+  /* зашитое вертикальное смещение первой строки цифр из JSON пользователя (первые 3 ячейки = ряд 1) */
+  .stats__cell:nth-child(-n+3) { transform: translateY(55px); }
+  .stats__cap {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: #f2f5fa;
+    width: 240px; /* зашитая ширина подписи из JSON пользователя */
+    max-width: 240px;
+  }
+  /* кометы: слой над задником, под планетой */
+  .hero__comets-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  /* Земля — ближний слой, прижата к низу справа */
+  .hero__earth {
+    position: absolute;
+    bottom: 0;
+    right: -780px;
+    width: 1730px;
+    z-index: 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .stats__num {
+    position: relative;
+    display: flex;
+    align-items: flex-start; /* верх «+» совпадает с верхом цифр */
+    font-size: 120px;
+    font-weight: 800;
+    line-height: 1;
+    color: #f2f5fa;
+    white-space: nowrap;
+    margin-bottom: -3px; /* отступ между числом и подписью */
+  }
+  .plus-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    transform: translateY(3px); /* опущено на 3px вниз от исходного */
+  }
+  .plus {
+    display: block;
+    font-size: 80px;
+    line-height: 0.8; /* подпись-единица сразу под глифом плюса, а не под всей строкой */
+    transform: translate(2px, 9px);
+  }
+  .plus-cap {
+    display: block;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0.7px;
+    color: #f2f5fa;
+    transform: translate(10px, 3px);
+  }
+  .mesto-col { display: flex; }
+  .mesto-cap {
+    display: block;
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0.7px;
+    color: #f2f5fa;
+    writing-mode: vertical-rl;
+    transform: translate(6px, 21px) rotate(180deg); /* +2px вниз от исходного (было 19px) */
+  }
+
+  /* Появление карточек направлений при скролле — с индивидуальной задержкой */
+  .svc.reveal-pre {
+    opacity: 0;
+    transform: translate3d(0, 42px, 0);
+  }
+  .svc.reveal-in {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition-property: opacity, transform;
+    transition-duration: var(--rv-dur, 0.85s);
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--rv-delay, 0ms);
+  }
+
+  /* Тонкая диагональная линия через крупное число */
+  .stats-line {
+    position: absolute;
+    visibility: hidden; /* полоски отключены пользователем; размеры сохранены для расчёта разреза */
+    display: block;
+    pointer-events: none;
+    height: 1.2px;
+    background: #9fb0c7; /* сплошной серо-голубой цвет, 100% непрозрачности, без прозрачных концов */
+    transform-origin: center center;
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+
+  /* Тень от левой части на правую: градиент только внутри букв правой половины */
+  .stats-shadow {
+    position: absolute;
+    pointer-events: none;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    white-space: nowrap;
+  }
+
+  /* Пролетающая линия среза для анимации появления цифр */
+  .slice-beam {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 1.5px;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+    transform-origin: 0 0;
+    will-change: transform, opacity;
+    /* тот же градиент хвоста, что у комет первого экрана */
+    background: linear-gradient(to right, rgba(125, 140, 163, 0) 0%, rgba(125, 140, 163, 0.06) 15%, rgba(125, 140, 163, 0.16) 30%, rgba(125, 140, 163, 0.32) 48%, rgba(125, 140, 163, 0.55) 70%, rgba(125, 140, 163, 1) 100%);
+    box-shadow: none;
+  }
+
+  /* Горизонтальный клиппинг отлетающих полосок/лучей: не дают создавать поле справа, карточки внутри могут выпускать полоски */
+  .services, .stats { overflow-x: clip; }
+
 </style>
 <script type="importmap">
 {
@@ -519,6 +805,10 @@
     <a class="site-header__lk" href="#">Личный кабинет</a>
   </div>
   <section class="hero">
+  <div class="hero__bg">
+  <div class="hero__far"></div>
+  <img class="hero__earth" src="earth.png?v=2" alt="">
+  </div>
   <canvas id="scene" aria-hidden="true"></canvas>
   <div class="hero__content">
     <h1 class="hero__title">Всё начинается<br>с&nbsp;<em>Востока</em></h1>
@@ -530,7 +820,7 @@
       <path d="M1.5 2 L6.5 7 L1.5 12" stroke="#0a1428" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </a>
-      <a class="btn btn--ghost" href="#">Наши филиалы</a>
+      <a class="btn btn--ghost" href="#"><span class="ghost-label" data-text="Наши филиалы">Наши филиалы</span></a>
     </div>
   </div>
 </section>
@@ -538,7 +828,7 @@
   <span class="services__eyebrow">Направления лизинга</span>
   <div class="services__head">
     <h2 class="services__title">Активы для развития вашего бизнеса</h2>
-    <a class="services__all" href="#">Все направления &rarr;</a>
+    <a class="services__all" href="#"><span class="services__all-txt" data-text="Все направления">Все направления</span><span class="all-arrow"><svg class="all-arrow-plain" viewBox="0 0 11.5 19" width="11.5" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2 L9.5 9.5 L2 17"/></svg><svg class="all-arrow-tailed" viewBox="0 0 11.5 19" width="11.5" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2 L9.5 9.5 L2 17"/></svg></span></a>
   </div>
   <p class="services__sub">Расширяйте автопарк, модернизируйте производство, осваивайте новые направления. Мы&nbsp;финансируем приобретение имущества для&nbsp;реализации ваших бизнес-планов.</p>
   <div class="services__grid">
@@ -583,44 +873,58 @@
 
 <section class="stats">
   <div class="stats__inner">
+    <div class="stats__head">
     <h2 class="stats__title">Компания в цифрах</h2>
-    <div class="stats__digit-wrap">
-      <svg class="stats__digit" width="160" height="200" viewBox="0 0 160 200" fill="#f2f5fa" aria-hidden="true">
-        <defs>
-          <clipPath id="d2-part1"><polygon points="0,0 153,0 0,153"/></clipPath>
-          <clipPath id="d2-part2"><polygon points="153,0 160,0 160,200 0,200 0,153"/></clipPath>
-        </defs>
-        <text x="8" y="168" font-size="180" font-weight="800" textLength="150" lengthAdjust="spacingAndGlyphs" clip-path="url(#d2-part1)">2</text>
-        <g clip-path="url(#d2-part2)">
-          <g transform="translate(-9,9)">
-            <text x="8" y="168" font-size="180" font-weight="800" textLength="150" lengthAdjust="spacingAndGlyphs">2</text>
-          </g>
-        </g>
-      </svg>
-      <svg class="stats__digit stats__digit--second" width="160" height="200" viewBox="0 0 160 200" fill="#f2f5fa" aria-hidden="true">
-        <defs>
-          <clipPath id="d3-part1"><polygon points="0,0 90,0 0,90"/></clipPath>
-          <clipPath id="d3-part2"><polygon points="90,0 160,0 160,200 0,200 0,90"/></clipPath>
-        </defs>
-        <text x="8" y="168" font-size="180" font-weight="800" textLength="150" lengthAdjust="spacingAndGlyphs" clip-path="url(#d3-part1)">2</text>
-        <g clip-path="url(#d3-part2)">
-          <g transform="translate(12,-12)">
-            <text x="8" y="168" font-size="180" font-weight="800" textLength="150" lengthAdjust="spacingAndGlyphs">2</text>
-          </g>
-        </g>
-      </svg>
+    <a class="services__all" href="#"><span class="services__all-txt" data-text="О компании">О компании</span><span class="all-arrow"><svg class="all-arrow-plain" viewBox="0 0 11.5 19" width="11.5" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2 L9.5 9.5 L2 17"/></svg><svg class="all-arrow-tailed" viewBox="0 0 11.5 19" width="11.5" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2 L9.5 9.5 L2 17"/></svg></span></a>
     </div>
+    <div class="stats__grid" id="statsGrid"></div>
   </div>
 </section>
 </div>
 
-
 <script>
 // Липкая вторая строка: схлопывается при скролле, раскрывается только наверху
 const headerBar = document.querySelector('.site-header__bar');
-window.addEventListener('scroll', () => {
+(function smoothHeaderAlpha() {
+  const topRow = document.querySelector('.site-header');
+  const WIDE = 0.35, STUCK = 0.7;
+  let cur = null, raf = null, lastT = 0;
+
+  function target() {
+    const h = topRow ? topRow.getBoundingClientRect().height : 30.5;
+    const span = Math.max(1, h);
+    const t = Math.min(1, Math.max(0, window.scrollY / span));
+    const e = t * t * (3 - 2 * t);
+    return WIDE + (STUCK - WIDE) * e;
+  }
+  function frame(now) {
+    const dt = lastT ? Math.min(64, now - lastT) : 16.7;
+    lastT = now;
+    const dst = target();
+    if (cur === null) cur = dst;
+    const k = 1 - Math.exp(-dt / 65);
+    cur += (dst - cur) * k;
+    if (Math.abs(dst - cur) < 0.0004) cur = dst;
+    document.documentElement.style.setProperty('--hdr-alpha', cur.toFixed(4));
+    if (cur !== dst) {
+      raf = requestAnimationFrame(frame);
+    } else {
+      raf = null; lastT = 0;
+    }
+  }
+  function kick() {
+    headerBar.classList.toggle('stuck', window.scrollY > 4);
+    if (!raf) {
+      lastT = 0;
+      raf = requestAnimationFrame(frame);
+    }
+  }
+  window.addEventListener('scroll', kick, { passive: true });
+  window.addEventListener('resize', kick, { passive: true });
+  cur = target();
+  document.documentElement.style.setProperty('--hdr-alpha', cur.toFixed(4));
   headerBar.classList.toggle('stuck', window.scrollY > 4);
-}, { passive: true });
+})();
 
 // Панель настройки полосок карточек
 const CARD_KEY = 'svcLabStateV10';
@@ -676,25 +980,49 @@ const svcHovered = stripeEls.map(() => false);
 // Тип A зафиксирован: собственная геометрия, панель его не меняет
 const stripeFixedA = [
   { x: 142, y: 74,  len: 127 },
-  { x: 152, y: 161, len: 71  },
-  { x: 259, y: 142, len: 45  },
+  { x: 184, y: 129, len: 71  },
+  { x: 323, y: 25,  len: 45  },
   { x: 358, y: 118, len: 60  },
   { x: -14, y: 380, len: 48  },
   { x: 277, y: 435, len: 58  }
 ];
-function stripeGeometry(s, mode) {
-  if (mode === 'rest') return { x: s.x, y: s.y, len: s.len };
+// Размер плитки, под который настроены координаты полосок (измерен на 1440px)
+const STRIPE_REF_W = 380;
+const STRIPE_REF_H = 425;
+const svcCards = Array.from(document.querySelectorAll('.svc'));
+
+// Точка привязки полоски — двум ближайшим краям: левому/правому и верхнему/нижнему.
+// Хранятся расстояния от этих краёв (px); при смене размера плитки точка движется вместе с ними.
+function stripeAnchor(s) {
+  const offL = s.x, offR = STRIPE_REF_W - s.x;
+  const offT = s.y, offB = STRIPE_REF_H - s.y;
+  return {
+    sideX: offL <= offR ? 'left' : 'right', offX: offL <= offR ? offL : offR,
+    sideY: offT <= offB ? 'top' : 'bottom', offY: offT <= offB ? offT : offB,
+  };
+}
+function stripeBasePos(s, W, H) {
+  const a = stripeAnchor(s);
+  return {
+    x: a.sideX === 'left' ? a.offX : W - a.offX,
+    y: a.sideY === 'top' ? a.offY : H - a.offY,
+  };
+}
+function stripeGeometry(s, mode, W, H) {
+  const b = stripeBasePos(s, W, H);
+  if (mode === 'rest') return { x: b.x, y: b.y, len: s.len };
   const d = mode === 'out' ? STRIPE_SLIDE : -STRIPE_SLIDE;
-  return { x: s.x + d, y: s.y - d, len: s.len + STRIPE_GROW };
+  return { x: b.x + d, y: b.y - d, len: s.len + STRIPE_GROW };
 }
 function stripeTransform(g) {
   return 'translate(' + g.x + 'px, ' + g.y + 'px) rotate(-45deg)';
 }
 // Тип A в покое: всегда в точке прилёта, невидим
 function paintCardA(idx) {
+  const W = svcCards[idx].offsetWidth, H = svcCards[idx].offsetHeight;
   stripeFixedA.forEach((s, i) => {
     const el = stripeEls[idx][i];
-    const g = stripeGeometry(s, 'in');
+    const g = stripeGeometry(s, 'in', W, H);
     el.style.width = g.len + 'px';
     el.style.opacity = '0';
     el.style.transform = stripeTransform(g);
@@ -768,9 +1096,10 @@ const parallaxY = stripeEls.map(() => 0);
 // В состоянии покоя на карточке видны три полоски
 const STRIPE_B_REST_COUNT = 3;
 function paintCardB(idx) {
+  const W = svcCards[idx].offsetWidth, H = svcCards[idx].offsetHeight;
   stripeElsB[idx].forEach((el, i) => {
     const s = bConfig(idx)[i];
-    const g = stripeGeometry(s, 'rest');
+    const g = stripeGeometry(s, 'rest', W, H);
     el.style.width = g.len + 'px';
     el.style.opacity = (s.on && i < STRIPE_B_REST_COUNT) ? String(STRIPE_B_REST_OPACITY) : '0';
     el.style.transform = stripeTransform({ x: g.x, y: g.y + (parallaxY[idx] || 0), len: g.len });
@@ -779,9 +1108,38 @@ function paintCardB(idx) {
 function paintStripes() {
   stripeEls.forEach((_, idx) => { paintCardA(idx); paintCardB(idx); });
 }
+// При смене размера плиток позиции пересчитываются от краёв.
+// Карточки в ховере оставляем в их состоянии ховера (прилетевшие A / скрытые B).
+let stripeResizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(stripeResizeTimer);
+  stripeResizeTimer = setTimeout(() => {
+    stripeEls.forEach((elsA, idx) => {
+      const W = svcCards[idx].offsetWidth, H = svcCards[idx].offsetHeight;
+      elsA.forEach((el, i) => {
+        el.getAnimations().forEach(a => a.cancel());
+        const g = stripeGeometry(stripeFixedA[i], svcHovered[idx] ? 'rest' : 'in', W, H);
+        el.style.width = g.len + 'px';
+        el.style.opacity = svcHovered[idx] ? '1' : '0';
+        el.style.transform = stripeTransform(g);
+      });
+      stripeElsB[idx].forEach((el, i) => {
+        el.getAnimations().forEach(a => a.cancel());
+        const s = bConfig(idx)[i];
+        const g = stripeGeometry(s, 'rest', W, H);
+        el.style.width = g.len + 'px';
+        const hideB = svcHovered[idx] || !(s && s.on) || i >= STRIPE_B_REST_COUNT;
+        el.style.opacity = hideB ? '0' : String(STRIPE_B_REST_OPACITY);
+        el.style.transform = stripeTransform(g);
+      });
+    });
+  }, 80);
+});
 // Атомарный полёт с явными ключевыми кадрами: стартовая точка не зависит
 // от того, где полоски оказались после прошлого полёта
-function flyStripes(elements, config, fromMode, toMode, restOpacity, visibleCount, parallax, duration) {
+function flyStripes(elements, config, fromMode, toMode, restOpacity, visibleCount, parallax, duration, cardEl) {
+  const W = cardEl ? cardEl.offsetWidth : STRIPE_REF_W;
+  const H = cardEl ? cardEl.offsetHeight : STRIPE_REF_H;
   const py = parallax || 0;
   elements.forEach((el, i) => {
     const s = config[i];
@@ -790,8 +1148,8 @@ function flyStripes(elements, config, fromMode, toMode, restOpacity, visibleCoun
       el.style.opacity = '0';
       return;
     }
-    const g0 = stripeGeometry(s, fromMode);
-    const g1 = stripeGeometry(s, toMode);
+    const g0 = stripeGeometry(s, fromMode, W, H);
+    const g1 = stripeGeometry(s, toMode, W, H);
     const t0 = stripeTransform({ x: g0.x, y: g0.y + py, len: g0.len });
     const t1 = stripeTransform({ x: g1.x, y: g1.y + py, len: g1.len });
     // конечное состояние сразу в inline: когда анимация закончится, виден он
@@ -829,22 +1187,789 @@ function animateArrow(card, entering) {
     { duration: 300, easing: 'ease', fill: 'backwards' }
   );
 }
+// Та же смена стрелок у ссылок «Все направления» и «О компании»
+(function allArrowHover() {
+  document.querySelectorAll('.services__all').forEach(link => {
+  const plain = link.querySelector('.all-arrow-plain');
+  const tailed = link.querySelector('.all-arrow-tailed');
+  function swap(entering) {
+    const show = entering ? tailed : plain;
+    const hide = entering ? plain : tailed;
+    [plain, tailed].forEach(el => el.getAnimations().forEach(a => a.cancel()));
+    hide.style.transform = 'translateX(22px)';
+    hide.style.opacity = '0';
+    hide.animate(
+      [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(22px)', opacity: 0 }],
+      { duration: 300, easing: 'ease', fill: 'backwards' }
+    );
+    show.style.transform = 'translateX(0)';
+    show.style.opacity = '1';
+    show.animate(
+      [{ transform: 'translateX(-22px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
+      { duration: 300, easing: 'ease', fill: 'backwards' }
+    );
+  }
+  link.addEventListener('mouseenter', () => swap(true));
+  link.addEventListener('mouseleave', () => swap(false));
+  });
+})();
+
 document.querySelectorAll('.svc').forEach((card, idx) => {
   card.addEventListener('mouseenter', () => {
     svcHovered[idx] = true;
     animateArrow(card, true);
-    flyStripes(stripeEls[idx], stripeFixedA, 'in', 'rest', 1, 6, 0, STRIPE_FLY_IN);               // A прилетает
-    flyStripes(stripeElsB[idx], bConfig(idx), 'rest', 'out', STRIPE_B_REST_OPACITY, STRIPE_B_REST_COUNT, parallaxY[idx], STRIPE_FLY_OUT); // B улетает
+    flyStripes(stripeEls[idx], stripeFixedA, 'in', 'rest', 1, 6, 0, STRIPE_FLY_IN, card);               // A прилетает
+    flyStripes(stripeElsB[idx], bConfig(idx), 'rest', 'out', STRIPE_B_REST_OPACITY, STRIPE_B_REST_COUNT, parallaxY[idx], STRIPE_FLY_OUT, card); // B улетает
   });
   card.addEventListener('mouseleave', () => {
     svcHovered[idx] = false;
     animateArrow(card, false);
-    flyStripes(stripeEls[idx], stripeFixedA, 'rest', 'out', 1, 6, 0, STRIPE_FLY_OUT);               // A улетает
-    flyStripes(stripeElsB[idx], bConfig(idx), 'in', 'rest', STRIPE_B_REST_OPACITY, STRIPE_B_REST_COUNT, parallaxY[idx], STRIPE_FLY_IN);  // B прилетает снизу
+    flyStripes(stripeEls[idx], stripeFixedA, 'rest', 'out', 1, 6, 0, STRIPE_FLY_OUT, card);               // A улетает
+    flyStripes(stripeElsB[idx], bConfig(idx), 'in', 'rest', STRIPE_B_REST_OPACITY, STRIPE_B_REST_COUNT, parallaxY[idx], STRIPE_FLY_IN, card);  // B прилетает снизу
   });
 });
 
+// Сетка «Компания в цифрах»: 5 колонок, строка 1 — колонки 1/3/5, строка 2 — колонки 2/4
+const DIGIT_GROUPS = [
+  { label: '22', fs: 84, caption: 'года на&nbsp;рынке', chars: ['2', '2'], row: 1, col: 1 },
+  { label: '3', fs: 84, caption: 'по&nbsp;объёму нового бизнеса', mesto: true, chars: ['3'], row: 1, col: 5 },
+  { label: '65+', fs: 84, caption: '₽&nbsp;лизинговый портфель', plus: true, unit: 'МЛРД', chars: ['6', '5'], row: 1, col: 3 },
+  { label: '3+', fs: 84, caption: 'действующих лизингополучателей', plus: true, unit: 'ТЫС', chars: ['3'], row: 2, col: 2 },
+  { label: '12+', fs: 84, caption: 'действующих договоров лизинга', plus: true, unit: 'ТЫС', chars: ['1', '2'], row: 2, col: 4 },
+];
+const statsGrid = document.getElementById('statsGrid');
+
+
+DIGIT_GROUPS.forEach(group => {
+  const cell = document.createElement('div');
+  cell.className = 'stats__cell';
+  cell.style.gridColumn = group.col;
+  cell.style.gridRow = group.row;
+  const num = document.createElement('div');
+  num.className = 'stats__num';
+  if (group.mesto) {
+    const digits = document.createElement('span');
+    digits.className = 'stats__digits';
+    digits.textContent = group.chars.join('');
+    const col = document.createElement('span');
+    col.className = 'mesto-col';
+    const mesto = document.createElement('span');
+    mesto.className = 'mesto-cap';
+    mesto.textContent = 'МЕСТО';
+    col.appendChild(mesto);
+    num.append(digits, col);
+  } else if (group.plus) {
+    const digits = document.createElement('span');
+    digits.className = 'stats__digits';
+    digits.textContent = group.chars.join('');
+    const col = document.createElement('span');
+    col.className = 'plus-col';
+    const plus = document.createElement('span');
+    plus.className = 'plus';
+    plus.textContent = '+';
+    const unit = document.createElement('span');
+    unit.className = 'plus-cap';
+    unit.textContent = group.unit;
+    col.append(plus, unit);
+    num.append(digits, col);
+  } else {
+    const digits = document.createElement('span');
+    digits.className = 'stats__digits';
+    digits.textContent = group.chars.join('');
+    num.appendChild(digits);
+  }
+  cell.appendChild(num);
+  if (group.caption) {
+    const cap = document.createElement('div');
+    cap.className = 'stats__cap';
+    cap.innerHTML = group.caption;
+    cell.appendChild(cap);
+  }
+  statsGrid.appendChild(cell);
+});
+
+// горизонтальный параллакс от мыши, слои уходят против курсора: небо ±4px, Земля ±15px
+const heroFar = document.querySelector('.hero__far');
+const heroEarth = document.querySelector('.hero__earth');
+const FAR_SHIFT = 4, EARTH_SHIFT = 15;
+let farTarget = 0, farCur = 0, earthTarget = 0, earthCur = 0;
+document.querySelector('.hero').addEventListener('mousemove', e => {
+  const t = (e.clientX / window.innerWidth) * 2 - 1; // -1..1 по горизонтали
+  farTarget = -t; // слои уходят против курсора
+  earthTarget = -t;
+});
+(function farLoop() {
+  farCur += (farTarget - farCur) * 0.14; // догоняние с небольшой инерцией
+  earthCur += (earthTarget - earthCur) * 0.14;
+  heroFar.style.transform = `translate3d(${farCur * FAR_SHIFT}px, 0, 0)`;
+  heroEarth.style.transform = `translate3d(${earthCur * EARTH_SHIFT}px, 0, 0)`;
+  requestAnimationFrame(farLoop);
+})();
+
+// Верх строки текста золотой ссылки = верх строки текста блока слева от неё:
+// в «Направлениях» — мелкий подзаголовок, в «Компании в цифрах» — заголовок
+function alignAllLinksTop() {
+  const pairs = [
+    ['.services__head .services__all', '.services__sub'],
+    ['.stats__head .services__all', '.stats__title'],
+  ];
+  pairs.forEach(([linkSel, targetSel]) => {
+    const link = document.querySelector(linkSel);
+    const target = document.querySelector(targetSel);
+    if (!link || !target) return;
+    const ts = getComputedStyle(target);
+    const tFs = parseFloat(ts.fontSize);
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    const rects = range.getClientRects();
+    if (!rects.length) return;
+    const targetTextTop = rects[0].top + (parseFloat(ts.lineHeight) - tFs) / 2;
+    const prev = link.style.transform;
+    link.style.transform = 'none';
+    const ls = getComputedStyle(link);
+    const lr = link.getBoundingClientRect();
+    link.style.transform = prev;
+    const linkTextTop = lr.top + (parseFloat(ls.lineHeight) - parseFloat(ls.fontSize)) / 2;
+    link.style.transform = `translateY(${(targetTextTop - linkTextTop).toFixed(2)}px)`;
+  });
+}
+alignAllLinksTop();
+window.addEventListener('resize', alignAllLinksTop);
+document.fonts.ready.then(alignAllLinksTop);
+
+// Кометы: тонкие полоски с прозрачным хвостом (как на плитках) пролетают
+// по диагонали вверх (−45°) сквозь hero. Кометы летят параллельными полосами
+// с шагом ≥150 px; на одну полосу следующая запускается только с зазором —
+// кометы не сближаются и не пересекаются. Без реакции на мышь.
+(function heroComets() {
+  const hero = document.querySelector('.hero');
+  const bg = hero && hero.querySelector('.hero__bg');
+  if (!bg) return;
+  const layer = document.createElement('div');
+  layer.className = 'hero__comets-layer';
+  bg.insertBefore(layer, hero.querySelector('.hero__earth'));
+
+  const ux = Math.SQRT1_2, uy = -Math.SQRT1_2;  // направление вверх-вправо
+  const nx = Math.SQRT1_2, ny = Math.SQRT1_2;   // нормаль к направлению
+  const LANE_STEP = 150;                        // минимальная дистанция между полосами
+  const active = [];                            // {o, s0, v, len, birthSec, durSec}
+
+  function nowSec() { return performance.now() / 1000; }
+
+  function prune(now) {
+    for (let i = active.length - 1; i >= 0; i--) {
+      if (now > active[i].birthSec + active[i].durSec) active.splice(i, 1);
+    }
+  }
+
+  // позиция точки полосы o и координаты s вдоль неё (s линейна по времени)
+  function posAt(o, s) {
+    return { x: o * nx + s * ux, y: o * ny + s * uy };
+  }
+
+  function spawn(initialProgress, forced) {
+    const W = hero.clientWidth, H = hero.clientHeight;
+    const len = 100 + Math.random() * 110;          // длина 100–210 px
+    const bright = Math.random() < 0.4;
+    const op = bright ? 0.32 + Math.random() * 0.48 : 0.06 + Math.random() * 0.14;
+    const dur = 2200 + Math.random() * 2000;        // 2.2–4.2 с: макс. скорость ещё −20%
+    const now = nowSec();
+    prune(now);
+
+    const oMin = 20, oMax = (W + H) * nx - 20;
+    const laneCount = Math.max(1, Math.floor((oMax - oMin) / LANE_STEP));
+
+    // выбираем полосу с проверкой зазоров на время полёта (если не задана явно)
+    let o = null, s0 = 0, v = 0, dist = 0;
+    const tries = (forced !== undefined && forced !== null) ? 0 : 30;
+    for (let attempt = 0; attempt <= tries; attempt++) {
+      const candO = forced !== undefined && forced !== null
+        ? oMin + (forced % laneCount) * LANE_STEP
+        : oMin + Math.floor(Math.random() * laneCount) * LANE_STEP;
+      const sy = H + len; // старт ниже низа блока
+      const candS0 = (sy - candO * ny) / uy;
+      const candDist = (sy + len * 2) / (-uy) + 200;
+      const candV = candDist / (dur / 1000); // px/с вдоль полосы
+      // проверка против всех активных: разные полосы разнесены LANE_STEP, одинаковые — по зазору
+      let ok = true;
+      for (const c of active) {
+        const dLane = Math.abs(c.o - candO);
+        if (dLane >= LANE_STEP - 0.5) continue; // параллельные полосы достаточно далеко
+        const sCandNow = candS0;
+        const sOtherNow = c.s0 + c.v * (now - c.birthSec);
+        const sOtherLater = c.s0 + c.v * (now + dur / 1000 - c.birthSec);
+        const sCandLater = candS0 + candV * (dur / 1000);
+        const need = (len + c.len) / 2 + 90;
+        if (Math.abs(sCandNow - sOtherNow) < need || Math.abs(sCandLater - sOtherLater) < need) {
+          ok = false; break;
+        }
+      }
+      if (forced !== undefined && forced !== null) { o = candO; s0 = candS0; v = candV; dist = candDist; break; }
+      if (ok) { o = candO; s0 = candS0; v = candV; dist = candDist; break; }
+    }
+    if (o === null) return;
+
+    const startPos = posAt(o, s0);
+    const endPos = posAt(o, s0 + dist);
+
+    const el = document.createElement('div');
+    el.style.cssText = `position:absolute;left:0;top:0;height:1px;width:${len.toFixed(0)}px;` +
+      `pointer-events:none;will-change:transform,opacity;` +
+      `background:linear-gradient(to right, rgba(242,245,250,0) 0%, rgba(242,245,250,0.06) 15%, rgba(242,245,250,0.16) 30%, rgba(242,245,250,0.32) 48%, rgba(242,245,250,0.55) 70%, rgba(242,245,250,1) 100%);`;
+    layer.appendChild(el);
+
+    const anim = el.animate([
+      { transform: `translate(${startPos.x.toFixed(1)}px, ${startPos.y.toFixed(1)}px) rotate(-45deg)`, opacity: 0 },
+      { opacity: op, offset: 0.12 },
+      { opacity: op, offset: 0.88 },
+      { transform: `translate(${endPos.x.toFixed(1)}px, ${endPos.y.toFixed(1)}px) rotate(-45deg)`, opacity: 0 },
+    ], { duration: dur, easing: 'linear' });
+    if (initialProgress) anim.currentTime = dur * initialProgress;
+    anim.onfinish = () => el.remove();
+
+    active.push({ o, s0, v, len, birthSec: now, durSec: dur / 1000 });
+  }
+
+  // стартовые кометы — сразу в пути на разных полосах
+  for (let i = 0; i < 8; i++) spawn(0.15 + i * 0.08, i * 2); // чётные полосы: разнесены на 300px // чётные полосы: разнесены на 300px
+
+  (function loop() {
+    setTimeout(loop, 110 + Math.random() * 200);
+    spawn();
+  })();
+})();
+
 paintStripes();
+
+// Фон hero под шапку: синхронизация высоты шапки в CSS-переменную --hero-pull
+(function syncHeroPull() {
+  const top = document.querySelector('.site-header');
+  const bar = document.querySelector('.site-header__bar');
+  function sync() {
+    if (!top || !bar) return;
+    const pull = top.getBoundingClientRect().height + bar.getBoundingClientRect().height;
+    document.documentElement.style.setProperty('--hero-pull', pull.toFixed(2) + 'px');
+  }
+  sync();
+  window.addEventListener('resize', sync);
+  if (window.ResizeObserver) {
+    new ResizeObserver(sync).observe(bar, { box: 'border-box' });
+    if (top) new ResizeObserver(sync).observe(top, { box: 'border-box' });
+  }
+})();
+// Блик внутри букв кнопки «Наши филиалы»: следует за курсором
+(function ghostTextShine() {
+  const btn = document.querySelector('.btn--ghost');
+  if (!btn) return;
+  const label = btn.querySelector('.ghost-label');
+  if (!label) return;
+  let sx = 0, sy = 0, raf = null;
+  function render() {
+    raf = null;
+    label.style.setProperty('--sx', sx.toFixed(1) + 'px');
+    label.style.setProperty('--sy', sy.toFixed(1) + 'px');
+  }
+  btn.addEventListener('pointermove', e => {
+    const r = label.getBoundingClientRect();
+    sx = e.clientX - r.left;
+    sy = e.clientY - r.top;
+    if (!raf) raf = requestAnimationFrame(render);
+  }, { passive: true });
+})();
+
+// Золотое свечение на контуре «Наши филиалы»: точка на обводке по лучу к курсору
+(function ghostBorderGlow() {
+  const btn = document.querySelector('.btn--ghost');
+  if (!btn) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const fx = document.createElement('span');
+  fx.className = 'ghost-glow';
+  fx.setAttribute('aria-hidden', 'true');
+  const svg = document.createElementNS(NS, 'svg');
+  svg.innerHTML =
+    '<defs>' +
+      '<filter id="ghostGlowWide" filterUnits="userSpaceOnUse" x="-150" y="-150" width="500" height="400" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7"/></filter>' +
+      '<filter id="ghostGlowMid" filterUnits="userSpaceOnUse" x="-150" y="-150" width="500" height="400" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="21"/></filter>' +
+      '<filter id="ghostGlowCore" filterUnits="userSpaceOnUse" x="-150" y="-150" width="500" height="400" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0.5"/></filter>' +
+      '<linearGradient id="ggGradWide" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="#d98a2b" stop-opacity="0"/>' +
+        '<stop offset="25%" stop-color="#e59a35" stop-opacity="0.5"/>' +
+        '<stop offset="50%" stop-color="#f0aa3e" stop-opacity="1"/>' +
+        '<stop offset="75%" stop-color="#e59a35" stop-opacity="0.5"/>' +
+        '<stop offset="100%" stop-color="#d98a2b" stop-opacity="0"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="ggGradMid" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="#eab04a" stop-opacity="0"/>' +
+        '<stop offset="25%" stop-color="#f2bc58" stop-opacity="0.55"/>' +
+        '<stop offset="50%" stop-color="#f7c868" stop-opacity="1"/>' +
+        '<stop offset="75%" stop-color="#f2bc58" stop-opacity="0.55"/>' +
+        '<stop offset="100%" stop-color="#eab04a" stop-opacity="0"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="ggGradCore" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="#f7cf6e" stop-opacity="0"/>' +
+        '<stop offset="25%" stop-color="#fbd57c" stop-opacity="0.55"/>' +
+        '<stop offset="50%" stop-color="#ffe394" stop-opacity="1"/>' +
+        '<stop offset="75%" stop-color="#fbd57c" stop-opacity="0.55"/>' +
+        '<stop offset="100%" stop-color="#f7cf6e" stop-opacity="0"/>' +
+      '</linearGradient>' +
+    '</defs>';
+  fx.appendChild(svg);
+  btn.appendChild(fx);
+
+  const DASH = 150; // длина плавного перелива вдоль рамки (яркая середина — около половины длины)
+  const grads = ['ggGradWide', 'ggGradMid', 'ggGradCore'].map(id => svg.querySelector('#' + id));
+  const cfg = [
+    { grad: 'url(#ggGradWide)', width: 10, filter: 'url(#ghostGlowWide)' },
+    { grad: 'url(#ggGradMid)', width: 5, filter: 'url(#ghostGlowMid)' },
+    { grad: 'url(#ggGradCore)', width: 1.8, filter: 'url(#ghostGlowCore)' }
+  ];
+  const paths = cfg.map(c => {
+    const el = document.createElementNS(NS, 'path');
+    el.setAttribute('fill', 'none');
+    el.setAttribute('stroke', c.grad);
+    el.setAttribute('stroke-width', c.width);
+    el.setAttribute('stroke-linecap', 'round');
+    el.setAttribute('filter', c.filter);
+    svg.appendChild(el);
+    return el;
+  });
+
+  let targetS = null, curS = null, lastPtr = null;
+  let W = 0, H = 0, rad = 0, topLen = 0, per = 0;
+  const filters = ['#ghostGlowWide', '#ghostGlowMid', '#ghostGlowCore'].map(id => svg.querySelector(id));
+  function rebuild() {
+    const r = btn.getBoundingClientRect();
+    W = r.width; H = r.height;
+    if (!W || !H) return;
+    const x = 0.5, y = 0.5, w = W - 1, h = H - 1;
+    const br = parseFloat(getComputedStyle(btn).borderTopLeftRadius) || 0;
+    rad = Math.max(0, Math.min(br, W / 2, H / 2) - 0.5);
+    topLen = Math.max(0, w - 2 * rad);
+    const d = 'M ' + (x + rad) + ' ' + y +
+      ' H ' + (x + w - rad) +
+      ' A ' + rad + ' ' + rad + ' 0 0 1 ' + (x + w) + ' ' + (y + rad) +
+      ' V ' + (y + h - rad) +
+      ' A ' + rad + ' ' + rad + ' 0 0 1 ' + (x + w - rad) + ' ' + (y + h) +
+      ' H ' + (x + rad) +
+      ' A ' + rad + ' ' + rad + ' 0 0 1 ' + x + ' ' + (y + h - rad) +
+      ' V ' + (y + rad) +
+      ' A ' + rad + ' ' + rad + ' 0 0 1 ' + (x + rad) + ' ' + y + ' Z';
+    paths.forEach(el => el.setAttribute('d', d));
+    filters.forEach(f => {
+      f.setAttribute('x', -75); f.setAttribute('y', -75);
+      f.setAttribute('width', (W + 150).toFixed(1)); f.setAttribute('height', (H + 150).toFixed(1));
+    });
+    per = paths[0].getTotalLength();
+    paths.forEach(el => el.setAttribute('stroke-dasharray', DASH + ' ' + Math.max(0.01, per - DASH).toFixed(2)));
+    if (curS !== null) apply(curS);
+  }
+
+  function updateTarget() {
+    if (!lastPtr || !W || !H) return;
+    const r = btn.getBoundingClientRect();
+    const px = lastPtr.x - r.left;
+    // точка на верхней прямой пути: начало пути при x = 0.5 + rad, длина topLen — чистая математика без getPointAtLength
+    targetS = Math.max(0, Math.min(topLen, px - (0.5 + rad)));
+    if (curS === null) { curS = targetS; apply(curS); }
+  }
+  window.addEventListener('pointermove', e => {
+    lastPtr = { x: e.clientX, y: e.clientY };
+    updateTarget();
+  }, { passive: true });
+  window.addEventListener('resize', () => { rebuild(); updateTarget(); });
+  if (window.ResizeObserver) new ResizeObserver(() => { rebuild(); updateTarget(); }).observe(btn);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { rebuild(); updateTarget(); });
+
+  function apply(s) {
+    const p0 = paths[0];
+    const sA = ((s - DASH / 2) % per + per) % per;
+    const sB = ((s + DASH / 2) % per + per) % per;
+    const a = p0.getPointAtLength(sA);
+    const b = p0.getPointAtLength(sB);
+    grads.forEach(g => {
+      g.setAttribute('x1', a.x.toFixed(2)); g.setAttribute('y1', a.y.toFixed(2));
+      g.setAttribute('x2', b.x.toFixed(2)); g.setAttribute('y2', b.y.toFixed(2));
+    });
+    paths.forEach(el => el.setAttribute('stroke-dashoffset', (-sA).toFixed(2)));
+  }
+  rebuild();
+  let lastTickT = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.1, Math.max(0.001, (now - lastTickT) / 1000));
+    lastTickT = now;
+    if (targetS !== null && curS !== null && per > 0) {
+      const d = ((targetS - curS) % per + per * 1.5) % per - per * 0.5;
+      if (Math.abs(d) < 0.05) {
+        if (curS !== targetS) { curS = targetS; apply(curS); }
+      } else {
+        const k = 1 - Math.exp(-dt / 0.09); // tau = 90 мс
+        curS = (curS + d * k + per) % per;
+        apply(curS);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  apply(0);
+  tick();
+})();
+
+// Появление карточек направлений при скролле — с запозданием и не синхронно
+(function svcScrollReveal() {
+  if (!('IntersectionObserver' in window)) return;
+  const cards = Array.from(document.querySelectorAll('.services__grid .svc'));
+  if (!cards.length) return;
+  const delays = [20, 240, 95, 350, 165, 430];
+  const durs = [0.92, 1.08, 0.86, 1.12, 0.96, 1.18];
+  const pending = new Set();
+  cards.forEach((card, i) => {
+    const r = card.getBoundingClientRect();
+    if (r.top >= window.innerHeight * 0.92) {
+      card.classList.add('reveal-pre');
+      card.style.setProperty('--rv-delay', delays[i % delays.length] + 'ms');
+      card.style.setProperty('--rv-dur', durs[i % durs.length] + 's');
+      pending.add(card);
+    }
+  });
+  if (!pending.size) return;
+  const onEnter = (entries, observer) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const card = entry.target;
+      observer.unobserve(card);
+      card.classList.remove('reveal-pre');
+      card.classList.add('reveal-in');
+      const delay = parseFloat(getComputedStyle(card).getPropertyValue('--rv-delay')) || 0;
+      const dur = (parseFloat(getComputedStyle(card).getPropertyValue('--rv-dur')) || 0.85) * 1000;
+      setTimeout(() => {
+        card.classList.remove('reveal-in');
+        card.style.removeProperty('--rv-delay');
+        card.style.removeProperty('--rv-dur');
+      }, delay + dur + 120);
+    });
+  };
+  // первый ряд — промежуточный порог (чуть раньше текущего, но позже изначального), второй — изначальный
+  const ioRow1 = new IntersectionObserver(onEnter, { threshold: 0.14, rootMargin: '0px 0px -80px 0px' });
+  const ioRow2 = new IntersectionObserver(onEnter, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  const topRowY = Math.min(...cards.map(c => c.offsetTop));
+  pending.forEach(card => {
+    if (card.offsetTop <= topRowY + 1) ioRow1.observe(card);
+    else ioRow2.observe(card);
+  });
+})();
+
+
+// Тонкие диагональные линии, разрез чисел и анимация появления блока «Компания в цифрах»
+(function statsLinesAndSlices() {
+  const LINE_ANGLE = -45; // угол линии среза и полёта кометы (градусы)
+  // зашитые значения пользователя (DOM-порядок: 22, 3 МЕСТО, 65, 3+, 12+)
+  const scales = [0.9, 0.84, 1.1, 0.9, 0.86];
+  const offsets = [0, 0, 2, 0, 0.5];
+  const cfg = {
+    len: 235,
+    pos: [
+      { x: 77, y: 53 },
+      { x: 39, y: 53 },
+      { x: 80, y: 53 },
+      { x: 51, y: 53 },
+      { x: 66, y: 53 }
+    ]
+  };
+  // параметры появления цифр (несинхронное) и кометы (вылетает чуть раньше окончания появления, разрез почти сразу после)
+  const APPEAR_DURS = [0.65, 0.6, 0.68, 0.62, 0.68]; // длительность появления у каждой цифры, с
+  const APPEAR_DELAYS = [0, 0.16, 0.08, 0.24, 0.6]; // задержки появления: у 2-й строки (индексы 3 и 4) разница 360 мс — не одновременно
+  const RISE_PX = 32;        // подъём при появлении через свойство translate (не затирает transform 55px), px
+  const BEAM_LEAD = 0.16;    // комета вылетает за 0.16 с до окончания появления цифры, с
+  const SPEED_BEAM = 1150;   // постоянная скорость кометы вдоль линии, px/с
+  const T_HEAD_TO_CENTER = 0.16; // голова кометы доходит до центра среза ровно к концу появления (aDur)
+  // DOM-порядок: 22, 3 МЕСТО, 65 — 1-й ряд; 3+, 12+ — 2-й ряд.
+  // 1-й ряд улетает высоко над блоком, 2-й гаснет рано и не долетает до соседних цифр сверху.
+  const BEAM_T_END = [0.72, 0.72, 0.72, 0.34, 0.34];
+  const BEAM_FADE_START = [0.44, 0.44, 0.44, 0.2, 0.2];
+  const SEP_JITTER = [0, 0.015, 0.008, 0.02, 0.01]; // микроразброс 0–20 мс — паузы между появлением и разрезом почти нет
+  const BEAM_LENS = [285, 335, 300, 355, 290]; // длины комет (заданные ранее одобренные), px
+  const T_SEPS = [0.5, 0.56, 0.47, 0.58, 0.52]; // длительности разделения половинок, с
+  const AMP_SHIFT = 2.5;     // амплитуда постоянного покачивания вдоль линии, px
+  const AMP_SCALE = 0.012;   // амплитуда постоянного дыхания масштаба (1.2%)
+  const rad = LINE_ANGLE * Math.PI / 180;
+
+  const nums = Array.from(document.querySelectorAll('.stats__num'));
+  if (!nums.length) return;
+
+  const lines = nums.map(num => {
+    const el = document.createElement('span');
+    el.className = 'stats-line';
+    el.style.zIndex = '3';
+    el.setAttribute('aria-hidden', 'true');
+    num.appendChild(el);
+    return el;
+  });
+
+  const beams = nums.map(num => {
+    const b = document.createElement('span');
+    b.className = 'slice-beam';
+    b.setAttribute('aria-hidden', 'true');
+    num.appendChild(b);
+    return b;
+  });
+
+  const digitWraps = [];
+  const digitClones = [];
+  const shadowEls = [];
+  nums.forEach(num => {
+    const digits = num.querySelector('.stats__digits');
+    if (!digits) { digitWraps.push(null); digitClones.push(null); shadowEls.push(null); return; }
+    const wrap = document.createElement('span');
+    wrap.className = 'digits-wrap';
+    wrap.style.cssText = 'position:relative;display:inline-block;';
+    num.insertBefore(wrap, digits);
+    wrap.appendChild(digits);
+    const clone = document.createElement('span');
+    clone.className = 'stats__digits digits-clone';
+    clone.setAttribute('aria-hidden', 'true');
+    clone.textContent = digits.textContent;
+    clone.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:2;';
+    wrap.appendChild(clone);
+    const sh = document.createElement('span');
+    sh.className = 'stats__digits stats-shadow';
+    sh.setAttribute('aria-hidden', 'true');
+    sh.textContent = digits.textContent;
+    sh.style.cssText = 'position:absolute;z-index:3;pointer-events:none;';
+    wrap.appendChild(sh);
+    shadowEls.push(sh);
+    digitWraps.push(wrap);
+    digitClones.push(clone);
+  });
+
+  function textRangeRect(el) {
+    const r = document.createRange();
+    const tn = [...el.childNodes].find(n => n.nodeType === 3);
+    if (tn) r.selectNodeContents(tn); else r.selectNodeContents(el);
+    return r.getBoundingClientRect();
+  }
+
+  // огромный полигон полуплоскости: у цифр только диагональная сторона среза, никаких горизонтальных/вертикальных рёбер
+  function halfPlanePolyLocal(cx, cy, nx, ny, sign, expand) {
+    const ex = expand || 0;
+    cx -= sign * nx * ex; cy -= sign * ny * ex; // минус: сдвиг опорной линии против интерьера РАСШИРЯЕТ область на ex px (перекрытие шва, а не щель!)
+    const tx = -ny, ty = nx;
+    const ox = sign * nx, oy = sign * ny;
+    const L = 2500, D = 2500;
+    const A = [cx - tx * L, cy - ty * L];
+    const B = [cx + tx * L, cy + ty * L];
+    const C2 = [B[0] + ox * D, B[1] + oy * D];
+    const D2 = [A[0] + ox * D, A[1] + oy * D];
+    return 'polygon(' + [A, B, C2, D2].map(p => p[0].toFixed(2) + 'px ' + p[1].toFixed(2) + 'px').join(', ') + ')';
+  }
+
+  const moveState = new Array(5).fill(null);
+  const digitsRef = nums.map(num => num.querySelector(':scope > .digits-wrap > .stats__digits:not(.digits-clone)'));
+  const lineCenters = nums.map(() => ({ x: 0, y: 0 }));
+
+  function applyAll() {
+    const nx = -Math.sin(rad), ny = Math.cos(rad);
+    lines.forEach((el, i) => {
+      const p = cfg.pos[i];
+      el.style.left = p.x + 'px';
+      el.style.top = p.y + 'px';
+      el.style.width = cfg.len + 'px';
+      const lR = el.getBoundingClientRect();
+      lineCenters[i] = { x: lR.left + lR.width / 2, y: lR.top + lR.height / 2 };
+    });
+    beams.forEach((b, i) => {
+      b.style.width = BEAM_LENS[i] + 'px';
+    });
+    digitWraps.forEach((wrap, i) => {
+      if (!wrap) return;
+      const digits = wrap.querySelector(':scope > .stats__digits:not(.digits-clone)');
+      const clone = digitClones[i];
+      const moveLeft = digits.textContent.trim() === '65';
+      const moveEl = moveLeft ? clone : digits;
+      const stayEl = moveLeft ? digits : clone;
+      const moveSign = moveLeft ? -1 : 1;
+      const staySign = -moveSign;
+
+      digits.style.display = 'inline-block';
+      digits.style.position = 'relative';
+      digits.style.transform = 'none';
+      clone.style.transform = 'none';
+      clone.style.left = '0px';
+      clone.style.top = '0px';
+      const rD = textRangeRect(digits), rC = textRangeRect(clone);
+      clone.style.left = (rD.left - rC.left).toFixed(2) + 'px';
+      clone.style.top = (rD.top - rC.top).toFixed(2) + 'px';
+
+      const wr = wrap.getBoundingClientRect();
+      const dR = digits.getBoundingClientRect();
+      const cR = clone.getBoundingClientRect();
+      const lcX = lineCenters[i].x, lcY = lineCenters[i].y;
+
+      stayEl.style.zIndex = '4';
+      moveEl.style.zIndex = '2';
+      moveEl.style.clipPath = moveLeft
+        ? halfPlanePolyLocal(lcX - cR.left, lcY - cR.top, nx, ny, moveSign, 0)
+        : halfPlanePolyLocal(lcX - dR.left, lcY - dR.top, nx, ny, moveSign, 0);
+      stayEl.style.clipPath = moveLeft
+        ? halfPlanePolyLocal(lcX - dR.left, lcY - dR.top, nx, ny, staySign, 0.6)
+        : halfPlanePolyLocal(lcX - cR.left, lcY - cR.top, nx, ny, staySign, 0.6);
+      stayEl.style.transform = 'none';
+
+      const mR = moveLeft ? cR : dR;
+      moveState[i] = { el: moveEl, ox: lcX - mR.left, oy: lcY - mR.top };
+      moveEl.style.transformOrigin = moveState[i].ox.toFixed(2) + 'px ' + moveState[i].oy.toFixed(2) + 'px';
+
+      // тень на правую половину (sign = 1) — только по силуэтам букв, рамка фона с полями 150px
+      const sh = shadowEls[i];
+      sh.style.transform = 'none';
+      sh.style.boxSizing = 'border-box';
+      sh.style.padding = '150px';
+      sh.style.width = (dR.width + 300).toFixed(2) + 'px';
+      sh.style.height = (dR.height + 300).toFixed(2) + 'px';
+      sh.style.left = (dR.left - wr.left - 150).toFixed(2) + 'px';
+      sh.style.top = (dR.top - wr.top - 150).toFixed(2) + 'px';
+      const rS1 = textRangeRect(sh);
+      sh.style.left = (parseFloat(sh.style.left) + (rD.left - rS1.left)).toFixed(2) + 'px';
+      sh.style.top = (parseFloat(sh.style.top) + (rD.top - rS1.top)).toFixed(2) + 'px';
+      const sR = sh.getBoundingClientRect();
+      const W = sR.width, H = sR.height;
+      const cutLX = lcX - sR.left, cutLY = lcY - sR.top;
+      sh.style.clipPath = halfPlanePolyLocal(cutLX, cutLY, nx, ny, 1, 0);
+      const exX = cutLX + nx * 28, exY = cutLY + ny * 28;
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W.toFixed(2) + '" height="' + H.toFixed(2) + '" viewBox="0 0 ' + W.toFixed(2) + ' ' + H.toFixed(2) + '">' +
+        '<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="' + cutLX.toFixed(2) + '" y1="' + cutLY.toFixed(2) + '" x2="' + exX.toFixed(2) + '" y2="' + exY.toFixed(2) + '">' +
+        '<stop offset="0" stop-color="#060e20" stop-opacity="0.7"/>' +
+        '<stop offset="0.32" stop-color="#060e20" stop-opacity="0.4"/>' +
+        '<stop offset="0.68" stop-color="#060e20" stop-opacity="0.12"/>' +
+        '<stop offset="1" stop-color="#060e20" stop-opacity="0"/>' +
+        '</linearGradient></defs><rect x="0" y="0" width="' + W.toFixed(2) + '" height="' + H.toFixed(2) + '" fill="url(#g)"/></svg>';
+      sh.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+      sh.style.backgroundSize = '100% 100%';
+      sh.style.backgroundPosition = '0 0';
+      sh.style.backgroundRepeat = 'no-repeat';
+      sh.style.transformOrigin = cutLX.toFixed(2) + 'px ' + cutLY.toFixed(2) + 'px';
+      sh.style.zIndex = String(parseInt(digits.style.zIndex || '2', 10) + 1);
+    });
+  }
+
+  const easeOutCubic = p => 1 - Math.pow(1 - p, 3);
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const smoothStep = (a, b, x) => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cells = nums.map(n => n.closest('.stats__cell') || n);
+  const appearStarts = new Array(5).fill(null); // мс старта этапа появления для каждой ячейки
+  const appearDone = new Array(5).fill(false);
+
+  function applyMotion(nowMs) {
+    const tSec = nowMs / 1000;
+    moveState.forEach((st, i) => {
+      if (!st) return;
+      const len = BEAM_LENS[i];
+      let baseOff = offsets[i] || 0, baseScale = scales[i] || 1, swayFactor = 1, shOp = 1;
+      let beamOp = 0, sPos = 0;
+
+      if (reduceMotion) {
+        if (!appearDone[i]) {
+          cells[i].style.opacity = '1';
+          cells[i].style.translate = '0px';
+          appearDone[i] = true;
+        }
+        baseOff = offsets[i] || 0; baseScale = scales[i] || 1; swayFactor = 0; shOp = 1;
+      } else {
+        const start = appearStarts[i];
+        const aDur = APPEAR_DURS[i] || 0.65;
+        if (start === null || nowMs < start) {
+          if (!appearDone[i]) {
+            cells[i].style.opacity = '0';
+            cells[i].style.translate = '0 ' + RISE_PX + 'px';
+          }
+          baseOff = 0; baseScale = 1; swayFactor = 0; shOp = 0;
+        } else {
+          const elapsed = (nowMs - start) / 1000;
+          if (elapsed < aDur) {
+            const eA = easeOutCubic(clamp01(elapsed / aDur));
+            cells[i].style.opacity = eA.toFixed(4);
+            cells[i].style.translate = '0 ' + (RISE_PX * (1 - eA)).toFixed(2) + 'px';
+          } else if (!appearDone[i]) {
+            cells[i].style.opacity = '1';
+            cells[i].style.translate = '0px';
+            appearDone[i] = true;
+          }
+
+          const beamT = elapsed - (aDur - BEAM_LEAD); // секунд с момента вылета кометы
+          if (beamT <= 0) {
+            baseOff = 0; baseScale = 1; swayFactor = 0; shOp = 0;
+          } else {
+            const tBeam = BEAM_T_END[i];
+            if (beamT < tBeam) {
+              beamOp = smoothStep(0, 0.05, beamT) * (1 - smoothStep(BEAM_FADE_START[i], tBeam, beamT)) * 0.95;
+            }
+            // позиция середины кометы вдоль линии: голова на SPEED*(beamT - T_HEAD_TO_CENTER) от центра
+            sPos = -len / 2 - SPEED_BEAM * T_HEAD_TO_CENTER + SPEED_BEAM * beamT;
+            // разрез почти сразу после полного появления: голова доходит до центра через 0.07 с после fullOp + микроразброс 0–75 мс
+            const sepT = beamT - T_HEAD_TO_CENTER - (SEP_JITTER[i] || 0);
+            if (sepT <= 0) {
+              baseOff = 0; baseScale = 1; swayFactor = 0; shOp = 0;
+            } else {
+              const tSep = T_SEPS[i] || 0.5;
+              const pSep = clamp01(sepT / tSep);
+              const eSep = easeOutCubic(pSep);
+              baseOff = (offsets[i] || 0) * eSep;
+              baseScale = 1 + ((scales[i] || 1) - 1) * eSep;
+              shOp = eSep;
+              swayFactor = clamp01((sepT - tSep) / 0.6);
+            }
+          }
+        }
+      }
+
+      const ph = i * 1.65 + (i === 2 ? 0.7 : 0);
+      const w = 2 * Math.PI / (5.2 + i * 0.33);
+      const off = baseOff + swayFactor * AMP_SHIFT * Math.sin(tSec * w + ph);
+      const sc = baseScale * (1 + swayFactor * AMP_SCALE * Math.sin(tSec * w * 0.83 + ph + 1.1));
+      const dx = off * Math.cos(rad), dy = off * Math.sin(rad);
+      st.el.style.transform = 'translate(' + dx.toFixed(3) + 'px, ' + dy.toFixed(3) + 'px) scale(' + sc.toFixed(4) + ')';
+      if (shadowEls[i]) {
+        shadowEls[i].style.transform = digitsRef[i] ? digitsRef[i].style.transform : 'none';
+        shadowEls[i].style.opacity = shOp.toFixed(3);
+      }
+      if (beams[i]) {
+        beams[i].style.opacity = beamOp.toFixed(3);
+        if (beamOp > 0.001) {
+          beams[i].style.visibility = 'visible';
+          beams[i].style.transform = 'translate(' + cfg.pos[i].x.toFixed(1) + 'px, ' + cfg.pos[i].y.toFixed(1) + 'px) rotate(' + LINE_ANGLE + 'deg) translate(' + (sPos - len / 2).toFixed(2) + 'px, -50%)';
+        } else {
+          // после полёта/до старта невидимый луч паркуем внутри числа — иначе с opacity:0 он растягивает scrollWidth вправо
+          beams[i].style.visibility = 'hidden';
+          beams[i].style.transform = 'translate(' + cfg.pos[i].x.toFixed(1) + 'px, ' + cfg.pos[i].y.toFixed(1) + 'px) rotate(' + LINE_ANGLE + 'deg)';
+        }
+      }
+    });
+  }
+  applyAll();
+  applyMotion(performance.now());
+  window.addEventListener('resize', () => { applyAll(); applyMotion(performance.now()); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyAll(); applyMotion(performance.now()); });
+
+  if (reduceMotion) {
+    for (let i = 0; i < 5; i++) appearStarts[i] = performance.now();
+  } else if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const idx = cells.indexOf(entry.target);
+        if (idx < 0 || appearStarts[idx] !== null) return;
+        appearStarts[idx] = performance.now() + (APPEAR_DELAYS[idx] || 0) * 1000;
+        io.unobserve(entry.target);
+      });
+    }, { threshold: 0.25, rootMargin: '0px 0px -90px 0px' });
+    cells.forEach(c => io.observe(c));
+  } else {
+    for (let i = 0; i < 5; i++) appearStarts[i] = performance.now() + (APPEAR_DELAYS[i] || 0) * 1000;
+  }
+
+  const tickMotion = () => { applyMotion(performance.now()); requestAnimationFrame(tickMotion); };
+  requestAnimationFrame(tickMotion);
+})();
+
 </script>
 
 <script type="module">
