@@ -2012,6 +2012,96 @@ paintStripes();
   requestAnimationFrame(tickMotion);
 })();
 
+
+// === TEMP EARTH X PANEL ===
+(function earthXPanel() {
+  const earth = document.querySelector('.hero__earth');
+  if (!earth) return;
+
+  const box = document.createElement('div');
+  box.id = 'earthXPanel';
+  box.style.cssText = 'position:fixed;right:8px;top:150px;width:236px;z-index:99999;background:rgba(12,22,40,0.94);border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:12px;font:12px/1.4 system-ui,sans-serif;color:#e8edf5;box-shadow:0 8px 24px rgba(0,0,0,0.35);backdrop-filter:blur(8px);';
+
+  const title = document.createElement('div');
+  title.textContent = 'Планета: горизонталь (px)';
+  title.style.cssText = 'font-weight:600;margin-bottom:8px;';
+  box.appendChild(title);
+
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;';
+  const lbl = document.createElement('span');
+  lbl.textContent = 'right, px';
+  lbl.style.color = '#9fb0c7';
+  const num = document.createElement('input');
+  num.type = 'number';
+  num.min = '-2000'; num.max = '1500'; num.step = '1';
+  num.style.cssText = 'width:86px;background:#0a1428;color:#f2f5fa;border:1px solid rgba(255,255,255,0.2);border-radius:5px;padding:3px 6px;font:12px system-ui,sans-serif;';
+  row.append(lbl, num);
+  box.appendChild(row);
+
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '-2000'; slider.max = '1500'; slider.step = '1';
+  slider.style.cssText = 'width:100%;margin:2px 0 10px;accent-color:#e3b558;';
+  box.appendChild(slider);
+
+  function readVal() {
+    const inline = parseFloat(earth.style.right);
+    return Number.isFinite(inline) ? inline : Math.round(parseFloat(getComputedStyle(earth).right));
+  }
+  function apply(v) {
+    const val = Math.max(-2000, Math.min(1500, Math.round(v)));
+    earth.style.right = val + 'px';
+    slider.value = String(val);
+    num.value = String(val);
+  }
+  slider.addEventListener('input', () => apply(parseFloat(slider.value)));
+  num.addEventListener('change', () => apply(parseFloat(num.value) || 0));
+
+  const btns = document.createElement('div');
+  btns.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+  const reset = document.createElement('button');
+  reset.textContent = 'Сброс';
+  reset.style.cssText = 'flex:0 0 auto;padding:6px 9px;background:rgba(255,255,255,0.08);color:#e8edf5;border:1px solid rgba(255,255,255,0.18);border-radius:6px;cursor:pointer;font:12px system-ui,sans-serif;';
+  reset.addEventListener('click', () => {
+    earth.style.right = '';
+    const cur = Math.round(parseFloat(getComputedStyle(earth).right));
+    slider.value = String(cur);
+    num.value = String(cur);
+  });
+  const copy = document.createElement('button');
+  copy.textContent = 'Скопировать параметры';
+  copy.style.cssText = 'flex:1;min-width:130px;padding:6px 8px;background:#c9973f;color:#0a1428;border:none;border-radius:6px;cursor:pointer;font:600 12px system-ui,sans-serif;';
+  function done(ok) {
+    copy.textContent = ok ? 'Скопировано!' : 'Ошибка копирования';
+    setTimeout(() => { copy.textContent = 'Скопировать параметры'; }, 1600);
+  }
+  copy.addEventListener('click', () => {
+    const json = JSON.stringify({ earthRight: readVal() });
+    const ta = document.createElement('textarea');
+    ta.value = json;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    let legacyOk = false;
+    try { legacyOk = document.execCommand('copy'); } catch (e) { legacyOk = false; }
+    ta.remove();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(json).then(() => done(true), () => done(legacyOk));
+    } else {
+      done(legacyOk);
+    }
+  });
+  btns.append(reset, copy);
+  box.appendChild(btns);
+
+  const cur = Math.round(parseFloat(getComputedStyle(earth).right));
+  slider.value = String(Math.max(-2000, Math.min(1500, cur)));
+  num.value = String(cur);
+  document.body.appendChild(box);
+})();
+// === END TEMP EARTH X PANEL ===
+
 </script>
 
 <script type="module">
