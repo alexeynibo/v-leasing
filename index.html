@@ -780,6 +780,7 @@
   /* ─── Адаптация для широких экранов от 1920px ─── */
   @media (min-width: 1920px) {
     .hero { height: 70vh; }
+    .hero__earth { right: -580px; }
     .hero__content {
       top: calc(35vh + 15px);
       right: calc(100vw - max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) - 860px);
@@ -790,19 +791,27 @@
     .hero .btn--primary { padding-left: 52px; padding-right: 52px; }
     .hero .btn--ghost { width: 210px; }
 
-    .svc__title { margin-top: 130px; }
+    .services__eyebrow { font-size: 16px; }
+    .services__title { font-size: 56px; max-width: 940px; }
+    .services__sub { font-size: 19px; max-width: 890px; }
+    .stats__title { font-size: 56px; }
+    .services__all { font-size: 18.5px; }
 
-    .stats__grid { row-gap: 105px; }
-    .stats__num { font-size: 150px; }
-    .plus-col { transform: translateY(3.75px); }
-    .plus { font-size: 100px; transform: translate(2.5px, 11.25px); }
-    .plus-cap { font-size: 30px; transform: translate(12.5px, 3.75px); }
-    .mesto-cap { font-size: 23.75px; transform: translate(7.5px, 26.25px) rotate(180deg); }
-    .stats__cell:nth-child(1) .stats__num { transform: translateX(-2.5px); }
-    .stats__cell:nth-child(2) .stats__num { transform: translateX(-6.25px); }
-    .stats__cell:nth-child(3) .stats__num { transform: translateX(-13.75px); }
-    .stats__cell:nth-child(4) .stats__num { transform: translateX(-6.25px); }
-    .stats__cell:nth-child(5) .stats__num { transform: translateX(-21.25px); }
+    .svc__title { font-size: 25px; margin-top: 160px; }
+    .svc__text { font-size: 17.5px; }
+
+    .stats__grid { row-gap: 170px; }
+    .stats__num { font-size: 195px; }
+    .stats__cap, .stats__cell:nth-child(3) .stats__cap { font-size: 25px; width: 285px; max-width: 285px; }
+    .plus-col { transform: translateY(4.875px); }
+    .plus { font-size: 130px; transform: translate(3.25px, 14.625px); }
+    .plus-cap { font-size: 39px; transform: translate(16.25px, 4.875px); }
+    .mesto-cap { font-size: 30.875px; transform: translate(9.75px, 34.125px) rotate(180deg); }
+    .stats__cell:nth-child(1) .stats__num { transform: translateX(-3.25px); }
+    .stats__cell:nth-child(2) .stats__num { transform: translateX(-8.125px); }
+    .stats__cell:nth-child(3) .stats__num { transform: translateX(-17.875px); }
+    .stats__cell:nth-child(4) .stats__num { transform: translateX(-8.125px); }
+    .stats__cell:nth-child(5) .stats__num { transform: translateX(-27.625px); }
   }
 </style>
 <script type="importmap">
