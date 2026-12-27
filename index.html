@@ -800,9 +800,9 @@
     .svc__title { font-size: 25px; margin-top: 160px; }
     .svc__text { font-size: 17.5px; }
 
-    .stats__grid { row-gap: 170px; }
+    .stats__grid { row-gap: 132px; } /* видимый зазор между строками 115px / 1.5 ≈ 77px (учтён translateY 55px 1-го ряда) */
     .stats__num { font-size: 195px; }
-    .stats__cap, .stats__cell:nth-child(3) .stats__cap { font-size: 25px; width: 285px; max-width: 285px; }
+    .stats__cap, .stats__cell:nth-child(3) .stats__cap { font-size: 25px; width: 370.5px; max-width: 370.5px; } /* ширина подписей +30% */
     .plus-col { transform: translateY(4.875px); }
     .plus { font-size: 130px; transform: translate(3.25px, 14.625px); }
     .plus-cap { font-size: 39px; transform: translate(16.25px, 4.875px); }
