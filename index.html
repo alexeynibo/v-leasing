@@ -57,21 +57,12 @@
     top: 0; bottom: 0; left: 0; right: 0; /* без transform — маска нижнего фейда привязана к низу самого hero */
     z-index: 0;
     pointer-events: none;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 48%, transparent calc(100% - 88px)); /* плавный уход в прозрачность до низа hero и выше перекрытия .services (72px) */
-    mask-image: linear-gradient(to bottom, #000 0%, #000 48%, transparent calc(100% - 88px));
-  }
-  /* планета и дуга — в собственной маскированной обёртке с той же маской, что раньше была на общем .hero__bg */
-  .hero__planet {
-    position: absolute;
-    inset: 0;
-    z-index: 1; /* ниже слоёв солнца по DOM-порядку при том же z-index, ниже .hero__content (z=2) */
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 48%, transparent calc(100% - 88px));
-    mask-image: linear-gradient(to bottom, #000 0%, #000 48%, transparent calc(100% - 88px));
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 330.0px), rgba(0, 0, 0, 0.993) calc(100% - 317.9px), rgba(0, 0, 0, 0.972) calc(100% - 305.8px), rgba(0, 0, 0, 0.939) calc(100% - 293.7px), rgba(0, 0, 0, 0.896) calc(100% - 281.6px), rgba(0, 0, 0, 0.844) calc(100% - 269.5px), rgba(0, 0, 0, 0.784) calc(100% - 257.4px), rgba(0, 0, 0, 0.718) calc(100% - 245.3px), rgba(0, 0, 0, 0.648) calc(100% - 233.2px), rgba(0, 0, 0, 0.575) calc(100% - 221.1px), rgba(0, 0, 0, 0.500) calc(100% - 209.0px), rgba(0, 0, 0, 0.425) calc(100% - 196.9px), rgba(0, 0, 0, 0.352) calc(100% - 184.8px), rgba(0, 0, 0, 0.282) calc(100% - 172.7px), rgba(0, 0, 0, 0.216) calc(100% - 160.6px), rgba(0, 0, 0, 0.156) calc(100% - 148.5px), rgba(0, 0, 0, 0.104) calc(100% - 136.4px), rgba(0, 0, 0, 0.061) calc(100% - 124.3px), rgba(0, 0, 0, 0.028) calc(100% - 112.2px), rgba(0, 0, 0, 0.007) calc(100% - 100.1px), transparent calc(100% - 88.0px)); /* единая маска smoothstep на группу: плавный разгон и мягкий выход на ноль, конец прежний calc(100% - 88px) */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 330.0px), rgba(0, 0, 0, 0.993) calc(100% - 317.9px), rgba(0, 0, 0, 0.972) calc(100% - 305.8px), rgba(0, 0, 0, 0.939) calc(100% - 293.7px), rgba(0, 0, 0, 0.896) calc(100% - 281.6px), rgba(0, 0, 0, 0.844) calc(100% - 269.5px), rgba(0, 0, 0, 0.784) calc(100% - 257.4px), rgba(0, 0, 0, 0.718) calc(100% - 245.3px), rgba(0, 0, 0, 0.648) calc(100% - 233.2px), rgba(0, 0, 0, 0.575) calc(100% - 221.1px), rgba(0, 0, 0, 0.500) calc(100% - 209.0px), rgba(0, 0, 0, 0.425) calc(100% - 196.9px), rgba(0, 0, 0, 0.352) calc(100% - 184.8px), rgba(0, 0, 0, 0.282) calc(100% - 172.7px), rgba(0, 0, 0, 0.216) calc(100% - 160.6px), rgba(0, 0, 0, 0.156) calc(100% - 148.5px), rgba(0, 0, 0, 0.104) calc(100% - 136.4px), rgba(0, 0, 0, 0.061) calc(100% - 124.3px), rgba(0, 0, 0, 0.028) calc(100% - 112.2px), rgba(0, 0, 0, 0.007) calc(100% - 100.1px), transparent calc(100% - 88.0px));
   }
   .hero__far {
     position: absolute;
-    top: 30px; bottom: -30px; left: -40px; /* прежний визуальный сдвиг слоя на 30px сохранён без сдвига маски обёртки */
+    top: 0; bottom: 0; left: -40px; /* небо от верхней кромки hero — за первой строкой шапки лежит тот же непрерывный небесный фон, что и за меню */
     width: calc(100% + 80px);
     z-index: 0;
     background: url('hero-bg-far-hd.jpg?v=1') center bottom / cover no-repeat;
@@ -307,8 +298,8 @@
     padding-top: 11.5px; /* зашитые поля первой строки: верх 11.5, низ 0 по JSON пользователя */
     padding-bottom: 0px;
     background: rgba(10, 20, 40, var(--hdr-alpha, 0.35)); /* общая с меню прозрачность: плавно меняется при скролле */
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: none; /* в широком состоянии без отдельного блюра — иначе на стыке двух backdrop-filter видна полоса разного цвета */
+    backdrop-filter: none;
     font-size: 15px;
   }
   .site-header__city {
@@ -340,8 +331,8 @@
     gap: 30px;
     padding: 18px max(calc(100vw * 170 / 1920), calc((100vw - 1760px) / 2)) 23px; /* зашито: верх 18px (JSON), низ 23px */
     background: rgba(10, 20, 40, var(--hdr-alpha, 0.35)); /* общая с верхней строкой переменная — без стыка */
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: none; /* общая с первой строкой прозрачная заливка без отдельного блюра — единый фон шапки */
+    backdrop-filter: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     transition: padding 0.25s ease, backdrop-filter 0.35s ease, -webkit-backdrop-filter 0.35s ease;
   }
@@ -705,12 +696,9 @@
     will-change: transform;
   }
   .hero__backlight-layer {
-    z-index: 1; /* выше неба (.hero__bg z=0), но в DOM перед .hero__planet — планета перекрывает её сверху */
+    z-index: 0; /* внутри .hero__bg: выше неба (раньше в DOM), ниже планеты (позже в DOM) — под одной общей маской */
     mix-blend-mode: hard-light;
     opacity: 0.6; /* зашито: непрозрачность подсветки 60% */
-    /* своя нижняя маска — растворяет нижний край картинки подсветки, не задевая солнце и свечения над планетой */
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 48%, transparent calc(100% - 88px));
-    mask-image: linear-gradient(to bottom, #000 0%, #000 48%, transparent calc(100% - 88px));
   }
   .hero__backlight {
     position: absolute;
@@ -995,13 +983,11 @@
   <section class="hero">
   <div class="hero__bg">
     <div class="hero__far"></div>
-  </div>
-  <div class="hero__backlight-layer"><img class="hero__backlight" src="earth-backlight.webp?v=1" alt="" aria-hidden="true"></div>
-  <div class="hero__planet">
+    <div class="hero__backlight-layer"><img class="hero__backlight" src="earth-backlight.webp?v=2" alt="" aria-hidden="true"></div>
     <img class="hero__earth" src="earth-new.webp?v=1" alt="">
-    <img class="hero__rim" src="earth-rim-light.webp?v=1" alt="" aria-hidden="true">
+    <img class="hero__rim" src="earth-rim-light.webp?v=2" alt="" aria-hidden="true">
   </div>
-  <div class="hero__undersun-layer"><img class="hero__undersun" src="earth-undersun-glow.webp?v=1" alt="" aria-hidden="true"></div>
+  <div class="hero__undersun-layer"><img class="hero__undersun" src="earth-undersun-glow.webp?v=3" alt="" aria-hidden="true"></div>
   <div class="hero__sun-layer"><img class="hero__sun" src="earth-sun.webp?v=1" alt="" aria-hidden="true"></div>
   <div class="hero__rays-layer hero__rays-1"><div class="hero__rays-grow"><img class="hero__rays-img hero__rays-1-img" src="earth-rays1.webp?v=1" alt="" aria-hidden="true"></div></div>
   <div class="hero__rays-layer hero__rays-2"><div class="hero__rays-grow"><img class="hero__rays-img hero__rays-2-img" src="earth-rays2.webp?v=1" alt="" aria-hidden="true"></div></div>
@@ -1720,7 +1706,7 @@ document.fonts.ready.then(alignAllLinksTop);
   if (!bg) return;
   const layer = document.createElement('div');
   layer.className = 'hero__comets-layer';
-  bg.appendChild(layer); // .hero__earth теперь в .hero__planet — кометы лежат поверх неба внутри .hero__bg
+  bg.insertBefore(layer, bg.querySelector('.hero__backlight-layer')); // кометы поверх неба и под подсветкой/планетой внутри общей группы
 
   const ux = Math.SQRT1_2, uy = -Math.SQRT1_2;  // направление вверх-вправо
   const nx = Math.SQRT1_2, ny = Math.SQRT1_2;   // нормаль к направлению
@@ -2432,6 +2418,243 @@ paintStripes();
   wakeStatsMotion();
 })();
 
+
+
+// ВРЕМЕННАЯ ПАНЕЛЬ НАСТРОЙКИ СЛОЁВ HERO (все слои кроме базовой земли .hero__earth)
+(function heroLayersPanel() {
+  const KEY = 'heroLayersPanelV1';
+  const BLENDS = ['normal', 'screen', 'lighten', 'plus-lighter', 'multiply', 'overlay', 'darken', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity'];
+
+  const layers = [
+    { id: 'comets', name: 'Кометы', sel: '.hero__comets-layer' },
+    { id: 'backlight', name: 'Подсветка (backlight)', sel: '.hero__backlight-layer' },
+    { id: 'rim', name: 'Световая дуга (rim)', sel: '.hero__rim' },
+    { id: 'undersun', name: 'Свечение под солнцем', sel: '.hero__undersun-layer' },
+    { id: 'sun', name: 'Солнце', sel: '.hero__sun-layer' },
+    { id: 'rays1', name: 'Лучи 1', sel: '.hero__rays-1' },
+    { id: 'rays2', name: 'Лучи 2', sel: '.hero__rays-2' },
+  ].map(L => {
+    const el = document.querySelector(L.sel);
+    const cs = el ? getComputedStyle(el) : null;
+    const def = {
+      enabled: true,
+      blendMode: cs ? cs.mixBlendMode : 'normal',
+      x: 0,
+      y: 0,
+      scale: 1,
+      opacity: cs ? Math.round(parseFloat(cs.opacity) * 100) : 100,
+    };
+    return { ...L, el, def, state: { ...def } };
+  }).filter(L => L.el);
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+
+  function applyLayer(L) {
+    const s = L.state, el = L.el;
+    el.style.display = s.enabled ? '' : 'none';
+    el.style.mixBlendMode = s.blendMode;
+    el.style.opacity = (s.opacity / 100).toString();
+    el.style.translate = (s.x !== 0 || s.y !== 0) ? `${s.x}px ${s.y}px` : '';
+    el.style.scale = s.scale !== 1 ? String(s.scale) : '';
+  }
+  function save() {
+    const dump = {};
+    layers.forEach(L => { dump[L.id] = { ...L.state }; });
+    try { localStorage.setItem(KEY, JSON.stringify(dump)); } catch (e) {}
+  }
+  // сразу перезапишем хранилище без старых лишних ключей (например, удалённого неба far)
+  save();
+  function isModified(L) {
+    const s = L.state, d = L.def;
+    return s.enabled !== d.enabled || s.blendMode !== d.blendMode || s.x !== d.x || s.y !== d.y || s.scale !== d.scale || s.opacity !== d.opacity;
+  }
+
+  layers.forEach(L => {
+    const sv = saved[L.id];
+    if (sv && typeof sv === 'object') L.state = { ...L.def, ...sv };
+    applyLayer(L);
+  });
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #heroLayersPanel { position: fixed; left: 14px; top: 96px; z-index: 999999; width: 304px; max-height: calc(100vh - 112px); overflow-y: auto; box-sizing: border-box; background: rgba(14, 24, 42, 0.96); color: #e8edf5; font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; box-shadow: 0 12px 34px rgba(0,0,0,0.45); padding: 12px 14px 14px; }
+    #heroLayersPanel * { box-sizing: border-box; }
+    #heroLayersPanel.collapsed .hlp-body { display: none; }
+    #heroLayersPanel .hlp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; user-select: none; font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+    #heroLayersPanel.collapsed .hlp-head { margin-bottom: 0; }
+    #heroLayersPanel .hlp-collapse { background: rgba(255,255,255,0.08); color: #e8edf5; border: none; border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
+    #heroLayersPanel label.hlp-lbl { display: block; font-size: 11px; color: #9fb0ca; margin: 9px 0 4px; }
+    #heroLayersPanel select, #heroLayersPanel input[type=number] { width: 100%; background: #0b162b; color: #e8edf5; border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; padding: 4px 6px; font-size: 12px; }
+    #heroLayersPanel .hlp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    #heroLayersPanel .hlp-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #e8edf5; margin: 4px 0 6px; cursor: pointer; }
+    #heroLayersPanel .hlp-ctl-head { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; font-size: 11.5px; color: #b9c7dc; }
+    #heroLayersPanel .hlp-ctl-head input[type=number] { width: 68px; padding: 2px 5px; text-align: right; }
+    #heroLayersPanel input[type=range] { width: 100%; margin: 3px 0 0; accent-color: #d6a346; }
+    #heroLayersPanel .hlp-btns { display: flex; gap: 8px; margin-top: 12px; }
+    #heroLayersPanel button.hlp-btn { flex: 1; padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: #1b2c4b; color: #f2f5fa; font-size: 12px; font-weight: 600; cursor: pointer; }
+    #heroLayersPanel button.hlp-btn:hover { background: #263b63; }
+    #heroLayersPanel button.hlp-btn--gold { background: #c9973f; border-color: #c9973f; color: #0a1428; }
+    #heroLayersPanel button.hlp-btn--gold:hover { background: #d9a84e; }
+    #heroLayersPanel .hlp-note { font-size: 10.5px; color: #8ea0bd; margin-top: 6px; }
+    #heroLayersPanel .hlp-dot { color: #e3b558; font-weight: 700; }
+  `;
+  document.head.appendChild(style);
+
+  const panel = document.createElement('div');
+  panel.id = 'heroLayersPanel';
+  panel.innerHTML = `
+    <div class="hlp-head" id="hlpHead">
+      <span>Слои hero <span class="hlp-dot" id="hlpModMark" style="display:none" title="Есть изменения">•</span></span>
+      <button type="button" class="hlp-collapse" id="hlpCollapse" title="Свернуть / развернуть">—</button>
+    </div>
+    <div class="hlp-body">
+      <label class="hlp-lbl" for="hlpSelect">Слой</label>
+      <select id="hlpSelect"></select>
+      <label class="hlp-check"><input type="checkbox" id="hlpEnabled"> Слой включён (виден)</label>
+      <label class="hlp-lbl" for="hlpBlend">Режим смешивания</label>
+      <select id="hlpBlend"></select>
+      <div class="hlp-ctl-head"><span>Смещение X, px</span><input type="number" id="hlpXNum" step="1"></div>
+      <input type="range" id="hlpX" min="-600" max="600" step="1">
+      <div class="hlp-ctl-head"><span>Смещение Y, px</span><input type="number" id="hlpYNum" step="1"></div>
+      <input type="range" id="hlpY" min="-600" max="600" step="1">
+      <div class="hlp-ctl-head"><span>Масштаб</span><input type="number" id="hlpScaleNum" min="0.05" max="5" step="0.01"></div>
+      <input type="range" id="hlpScale" min="0.2" max="3" step="0.01">
+      <div class="hlp-ctl-head"><span>Прозрачность, %</span><input type="number" id="hlpOpNum" min="0" max="100" step="1"></div>
+      <input type="range" id="hlpOp" min="0" max="100" step="1">
+      <div class="hlp-btns">
+        <button type="button" class="hlp-btn" id="hlpReset">Сбросить этот слой</button>
+      </div>
+      <div class="hlp-btns">
+        <button type="button" class="hlp-btn hlp-btn--gold" id="hlpCopy">Скопировать параметры</button>
+      </div>
+      <div class="hlp-note">Масштаб: 1 = исходный. Смещения складываются с параллаксом. Изменённые слои помечены • и сохраняются при перезагрузке.</div>
+    </div>
+  `;
+  document.body.appendChild(panel);
+
+  const $ = id => document.getElementById(id);
+  const selEl = $('hlpSelect'), blendEl = $('hlpBlend');
+  layers.forEach(L => {
+    const o = document.createElement('option');
+    o.value = L.id; o.textContent = L.name;
+    selEl.appendChild(o);
+  });
+  BLENDS.forEach(b => {
+    const o = document.createElement('option');
+    o.value = b; o.textContent = b;
+    blendEl.appendChild(o);
+  });
+
+  let currentId = layers[0].id;
+  function curLayer() { return layers.find(L => L.id === currentId); }
+
+  function updateModIndicators() {
+    $('hlpModMark').style.display = layers.some(isModified) ? 'inline' : 'none';
+    Array.from(selEl.options).forEach(opt => {
+      const L = layers.find(x => x.id === opt.value);
+      const base = L.defName || (L.defName = L.name);
+      opt.textContent = base + (isModified(L) ? ' •' : '');
+    });
+  }
+
+  function renderControls() {
+    const L = curLayer(), s = L.state;
+    selEl.value = L.id;
+    $('hlpEnabled').checked = s.enabled;
+    blendEl.value = s.blendMode;
+    $('hlpX').value = s.x; $('hlpXNum').value = s.x;
+    $('hlpY').value = s.y; $('hlpYNum').value = s.y;
+    $('hlpScale').value = s.scale; $('hlpScaleNum').value = s.scale;
+    $('hlpOp').value = s.opacity; $('hlpOpNum').value = s.opacity;
+    updateModIndicators();
+  }
+
+  function bindRange(rangeId, numId, key, minClamp, maxClamp) {
+    const r = $(rangeId), n = $(numId);
+    function onVal(val) {
+      const L = curLayer();
+      let v = parseFloat(val);
+      if (isNaN(v)) return;
+      v = Math.max(minClamp, Math.min(maxClamp, v));
+      if (key === 'scale') v = Math.round(v * 100) / 100; else v = Math.round(v);
+      L.state[key] = v;
+      applyLayer(L);
+      r.value = v; n.value = v;
+      save(); updateModIndicators();
+    }
+    r.addEventListener('input', () => onVal(r.value));
+    n.addEventListener('change', () => onVal(n.value));
+  }
+
+  bindRange('hlpX', 'hlpXNum', 'x', -2000, 2000);
+  bindRange('hlpY', 'hlpYNum', 'y', -2000, 2000);
+  bindRange('hlpScale', 'hlpScaleNum', 'scale', 0.05, 5);
+  bindRange('hlpOp', 'hlpOpNum', 'opacity', 0, 100);
+
+  selEl.addEventListener('change', () => { currentId = selEl.value; renderControls(); });
+  blendEl.addEventListener('change', () => {
+    curLayer().state.blendMode = blendEl.value;
+    applyLayer(curLayer()); save(); updateModIndicators();
+  });
+  $('hlpEnabled').addEventListener('change', () => {
+    curLayer().state.enabled = $('hlpEnabled').checked;
+    applyLayer(curLayer()); save(); updateModIndicators();
+  });
+
+  $('hlpReset').addEventListener('click', () => {
+    const L = curLayer();
+    L.state = { ...L.def };
+    applyLayer(L);
+    try { delete saved[L.id]; } catch (e) {}
+    save(); renderControls();
+  });
+
+  function buildJson() {
+    const out = {};
+    layers.forEach(L => {
+      const s = L.state;
+      out[L.id] = {
+        enabled: s.enabled,
+        blendMode: s.blendMode,
+        x: s.x,
+        y: s.y,
+        scale: s.scale,
+        opacity: s.opacity,
+      };
+    });
+    return JSON.stringify(out, null, 2);
+  }
+
+  $('hlpCopy').addEventListener('click', async () => {
+    const txt = buildJson();
+    let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
+    if (!ok) {
+      // скрытый запасной способ без видимых окошек
+      const ta = document.createElement('textarea');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none;';
+      ta.value = txt;
+      document.body.appendChild(ta);
+      try { ta.select(); ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+    const btn = $('hlpCopy');
+    const prev = 'Скопировать параметры';
+    btn.textContent = ok ? 'Скопировано ✓' : 'Не удалось скопировать';
+    setTimeout(() => { btn.textContent = prev; }, 1400);
+  });
+
+  function toggleCollapse(ev) {
+    if (ev && ev.target && ev.target.id === 'hlpCollapse') ev.stopPropagation();
+    panel.classList.toggle('collapsed');
+    $('hlpCollapse').textContent = panel.classList.contains('collapsed') ? '+' : '—';
+  }
+  $('hlpHead').addEventListener('click', toggleCollapse);
+  $('hlpCollapse').addEventListener('click', toggleCollapse);
+
+  renderControls();
+})();
 
 </script>
 
