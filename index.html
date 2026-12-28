@@ -2624,7 +2624,7 @@ paintStripes();
 
   const gl = canvas.getContext('webgl', {
     alpha: true, premultipliedAlpha: true, antialias: false,
-    depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance'
+    depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'
   });
   if (!gl) { canvas.remove(); return; }
 
@@ -2665,6 +2665,7 @@ paintStripes();
     uniform float u_sx;
     uniform float u_blurPx;
     uniform vec2 u_center;
+    uniform vec2 u_sunPos;
 
     void main() {
       float belowHeader = smoothstep(u_headerBottom - 4.0, u_headerBottom + 44.0, v_world.y);
@@ -2705,14 +2706,14 @@ paintStripes();
         float r = length(v_local) / max(u_rad, 1.0);
         if (r >= 1.0) discard;
         float k = 1.0 - r * r;
-        col = u_col * (k * k * k);
+        float guard = smoothstep(55.0, 190.0, length(v_world - u_sunPos));
+        col = u_col * (k * k * k) * guard;
       } else if (u_kind == 3) {
         float dx = v_local.x, dy = v_local.y;
-        float sx = dx / 340.0;
+        float sx = dx / 300.0;
         float fallX = exp(-sx * sx);
-        float streak = exp(-abs(dy) * 0.15) * fallX;
-        float thin = exp(-abs(dy) * 0.85) * exp(-(dx * dx) / (230.0 * 230.0));
-        col = vec3(0.30, 0.56, 1.0) * streak * 0.085 + vec3(0.82, 0.92, 1.0) * thin * 0.11;
+        float thin = exp(-abs(dy) * 1.15) * fallX;
+        col = vec3(0.62, 0.80, 1.0) * thin * 0.055;
       } else {
         float r = length(v_local);
         if (r > 235.0) discard;
@@ -2722,8 +2723,7 @@ paintStripes();
         float rays = c8 * c8;
         float fall = max(0.0, 1.0 - r / 235.0);
         float rayI = rays * fall * fall / (1.0 + r * 0.07) * 2.6;
-        float tH = r / 85.0;
-        col = vec3(1.0, 0.80, 0.45) * rayI * 0.15 + vec3(1.0, 0.84, 0.5) * exp(-tH * tH) * 0.025;
+        col = vec3(1.0, 0.80, 0.48) * rayI * 0.11;
       }
 
       float a = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
@@ -2769,7 +2769,7 @@ paintStripes();
     const names = [
       'u_resCss', 'u_center', 'u_half', 'u_rot', 'u_kind', 'u_resY',
       'u_headerBottom', 'u_master', 'u_col', 'u_alpha', 'u_ell', 'u_rad',
-      'u_thickPx', 'u_warmPhase', 'u_rayRot', 'u_sx', 'u_blurPx'
+      'u_thickPx', 'u_warmPhase', 'u_rayRot', 'u_sx', 'u_blurPx', 'u_sunPos'
     ];
     loc = {};
     names.forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
@@ -2876,7 +2876,8 @@ paintStripes();
     gl.uniform2f(loc.u_resCss, W, H);
     gl.uniform1f(loc.u_resY, H);
     gl.uniform1f(loc.u_headerBottom, headerLocalY);
-    gl.uniform1f(loc.u_master, opacity * (cfg.masterAlpha / 100));
+    gl.uniform1f(loc.u_master, opacity);
+    gl.uniform2f(loc.u_sunPos, sx, sy);
 
     plumeLayers.forEach(p => {
       const px = sx + (cfg.plumeOffset + p.off * cfg.plumeSpread) * scale + Su * 0.2;
@@ -2922,13 +2923,13 @@ paintStripes();
     const hwREff = Math.hypot(Math.max(cfg.ringThickPx, 0.6) * 0.55, cfg.ringBlur);
     const ringMargin = Math.max(cfg.ringThickPx * 6 + 10, hwREff * 4.3) + 10;
     drawQuad(0, ringX, ringY, (ringR * ellAx + ringMargin) * sxRing + 4, ringR * ellAy + ringMargin, 0, {
-      ax: ellAx, ay: ellAy, rad: ringR, thickPx: cfg.ringThickPx, blur: cfg.ringBlur, alpha: (cfg.ringAlpha / 100) * fadeSmall, warmPhase: 0.4, sx: sxRing
+      ax: ellAx, ay: ellAy, rad: ringR, thickPx: cfg.ringThickPx, blur: cfg.ringBlur, alpha: (cfg.ringAlpha / 100) * (cfg.masterAlpha / 100) * fadeSmall, warmPhase: 0.4, sx: sxRing
     });
 
     const hwAEff = Math.hypot(Math.max(cfg.arcThickPx, 0.6) * 0.55, cfg.arcBlur);
     const arcMargin = Math.max(cfg.arcThickPx * 6 + 10, hwAEff * 4.3) + 10;
     drawQuad(0, arcX, arcY, (arcRad * ellAx + arcMargin) * sxArc + 4, arcRad * ellAy + arcMargin, 0, {
-      ax: ellAx, ay: ellAy, rad: arcRad, thickPx: cfg.arcThickPx, blur: cfg.arcBlur, alpha: (cfg.arcAlpha / 100) * fadeBig, warmPhase: 1.8, sx: sxArc
+      ax: ellAx, ay: ellAy, rad: arcRad, thickPx: cfg.arcThickPx, blur: cfg.arcBlur, alpha: (cfg.arcAlpha / 100) * (cfg.masterAlpha / 100) * fadeBig, warmPhase: 1.8, sx: sxArc
     });
 
     drawQuad(3, sx, sy, 420 * scale, 50 * scale, 0, { alpha: cfg.sunFxAlpha / 100 });
@@ -2955,8 +2956,7 @@ paintStripes();
 
   function tick(now) {
     raf = null;
-    if (!heroIsActive() || !cfg.enabled) { canvas.style.visibility = 'hidden'; return; }
-    canvas.style.visibility = 'visible';
+    if (!heroIsActive() || !cfg.enabled) return;
     const dt = Math.min(0.064, lastT ? (now - lastT) / 1000 : 0.016);
     lastT = now;
     const kPos = 1 - Math.exp(-dt / Math.max(cfg.responseTau, 0.01));
@@ -3002,9 +3002,7 @@ paintStripes();
     refreshMetrics();
     if (!e.detail.active) {
       if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
-      canvas.style.visibility = 'hidden';
     } else {
-      if (cfg.enabled) canvas.style.visibility = 'visible';
       renderFrame();
       wake();
     }
