@@ -1,0 +1,20 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="paint0_radial_665_279" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(9 68) rotate(-58.1858) scale(63.5472)">
+<stop stop-color="#E9B65B"/>
+<stop offset="0.530348" stop-color="#E9B65B"/>
+<stop offset="0.704844" stop-color="#D68532"/>
+<stop offset="0.813945" stop-color="#EFC456"/>
+<stop offset="1" stop-color="#E9B65B"/>
+</radialGradient>
+</defs>
+<g transform="translate(2 2) scale(2.5)" stroke="url(#paint0_radial_665_279)" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<!-- @license lucide-static v1.96.0 - ISC -->
+
+  <path d="M10 12h4" />
+  <path d="M10 8h4" />
+  <path d="M14 21v-3a2 2 0 0 0-4 0v3" />
+  <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" />
+  <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+</g>
+</svg>
