@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="pl-lock">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Восток-Лизинг — первый экран (reeded glass)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root {
     --blue: #2f6db3;
@@ -976,8 +976,118 @@
   }
 }
 </script>
+
+<style id="vlPlHeadStyle">
+  html.pl-lock, html.pl-lock body { overflow: hidden; }
+  #vlPreloader {
+    position: fixed; inset: 0; z-index: 999999;
+    background: #001127;
+    --label-x: 3px; --label-y: -44px;
+    transition: opacity 0.65s ease;
+  }
+  #vlPreloader.vl-pl-exit { opacity: 0; pointer-events: none; }
+  #vlPreloader .vl-pl-circle {
+    position: absolute; left: 50%; top: 50%; width: 40px; height: 40px;
+    margin-left: -20px; margin-top: -20px; border-radius: 50%; background: #ffffff;
+  }
+  #vlPreloader .vl-pl-track { position: absolute; inset: 0; pointer-events: none; }
+  #vlPreloader .vl-pl-u {
+    position: absolute; left: 50%; top: 50%; width: 90px; height: 90px;
+    translate: -57.16px -32px; display: block; will-change: transform;
+  }
+  #vlPreloader .vl-pl-label {
+    position: absolute;
+    left: calc(50% + var(--label-x));
+    top: calc(50% + 78px + var(--label-y));
+    transform: translateX(-50%);
+    text-align: center;
+    font-family: "Onest", -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px; font-weight: 500; letter-spacing: 0.06em; line-height: 1.2;
+    color: #93a5c0; white-space: nowrap;
+  }
+</style>
+<noscript><style>#vlPreloader { display: none !important; } html.pl-lock, html.pl-lock body { overflow: auto !important; }</style></noscript>
 </head>
 <body class="no-3d">
+<div id="vlPreloader" role="status" aria-label="Загрузка сайта">
+  <div class="vl-pl-circle"></div>
+  <div class="vl-pl-track">
+<svg class="vl-pl-u vl-pl-u0" viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M32.5268 32.5269L69.2964 -1.75834e-05L36.7695 36.7695L-9.42349e-05 69.2964L32.5268 32.5269Z" fill="#001127"/><path d="M37.4766 37.4766L74.2461 4.94973L41.7192 41.7193L4.94965 74.2462L37.4766 37.4766Z" fill="#001127"/><path d="M42.4263 42.4264L79.1959 9.89948L46.669 46.669L9.8994 79.1959L42.4263 42.4264Z" fill="#001127"/><path d="M47.3761 47.3761L84.1456 14.8492L51.6187 51.6188L14.8491 84.1457L47.3761 47.3761Z" fill="#001127"/><path d="M52.3258 52.3259L89.0954 19.799L56.5684 56.5685L19.7989 89.0954L52.3258 52.3259Z" fill="#001127"/></svg>
+<svg class="vl-pl-u vl-pl-u1" viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M32.5268 32.5269L69.2964 -1.75834e-05L36.7695 36.7695L-9.42349e-05 69.2964L32.5268 32.5269Z" fill="#001127"/><path d="M37.4766 37.4766L74.2461 4.94973L41.7192 41.7193L4.94965 74.2462L37.4766 37.4766Z" fill="#001127"/><path d="M42.4263 42.4264L79.1959 9.89948L46.669 46.669L9.8994 79.1959L42.4263 42.4264Z" fill="#001127"/><path d="M47.3761 47.3761L84.1456 14.8492L51.6187 51.6188L14.8491 84.1457L47.3761 47.3761Z" fill="#001127"/><path d="M52.3258 52.3259L89.0954 19.799L56.5684 56.5685L19.7989 89.0954L52.3258 52.3259Z" fill="#001127"/></svg>
+<svg class="vl-pl-u vl-pl-u2" viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M32.5268 32.5269L69.2964 -1.75834e-05L36.7695 36.7695L-9.42349e-05 69.2964L32.5268 32.5269Z" fill="#001127"/><path d="M37.4766 37.4766L74.2461 4.94973L41.7192 41.7193L4.94965 74.2462L37.4766 37.4766Z" fill="#001127"/><path d="M42.4263 42.4264L79.1959 9.89948L46.669 46.669L9.8994 79.1959L42.4263 42.4264Z" fill="#001127"/><path d="M47.3761 47.3761L84.1456 14.8492L51.6187 51.6188L14.8491 84.1457L47.3761 47.3761Z" fill="#001127"/><path d="M52.3258 52.3259L89.0954 19.799L56.5684 56.5685L19.7989 89.0954L52.3258 52.3259Z" fill="#001127"/></svg>
+  </div>
+  <div class="vl-pl-label">100%</div>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('vlPreloader');
+  var resolveGate;
+  window.__preloaderReady = new Promise(function (res) { resolveGate = res; });
+  if (!root) { document.documentElement.classList.remove('pl-lock'); resolveGate(); return; }
+
+  var STEP_PX = 56;
+  var DURATION_MS = 1300;
+  var MIN_SHOW_MS = 1600;
+  var MAX_WAIT_MS = 3000;
+  var FADE_MS = 700;
+  var TWO_PI = Math.PI * 2;
+  var start = performance.now();
+  var exited = false, rafId = null;
+  var els = [root.querySelector('.vl-pl-u0'), root.querySelector('.vl-pl-u1'), root.querySelector('.vl-pl-u2')];
+
+  function easeCycle(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return t - (0.5 / TWO_PI) * Math.sin(TWO_PI * t);
+  }
+
+  function tick(now) {
+    if (exited) return;
+    var t = ((now - start) % DURATION_MS) / DURATION_MS;
+    var e = easeCycle(t);
+    for (var i = 0; i < 3; i++) {
+      var k = (i - 1 + e) * STEP_PX;
+      if (els[i]) els[i].style.transform = 'translate3d(' + k.toFixed(3) + 'px, ' + (-k).toFixed(3) + 'px, 0)';
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+  rafId = requestAnimationFrame(tick);
+
+  function exitPreloader() {
+    if (exited) return;
+    exited = true;
+    document.documentElement.classList.remove('pl-lock');
+    root.classList.add('vl-pl-exit');
+    resolveGate();
+    setTimeout(function () {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (root && root.parentNode) root.parentNode.removeChild(root);
+    }, FADE_MS);
+  }
+
+  var exitedPlanned = false;
+  function scheduleExit() {
+    if (exitedPlanned) return;
+    exitedPlanned = true;
+    var elapsed = performance.now() - start;
+    var wait = Math.max(0, MIN_SHOW_MS - elapsed);
+    setTimeout(exitPreloader, wait);
+  }
+
+  // Готовность: полная загрузка ИЛИ декодирование ключевых картинок hero (с таймаутом декода 1,8 с) — что наступит раньше; общий потолок MAX_WAIT_MS
+  var heroImgs = Array.prototype.slice.call(document.querySelectorAll('.hero__earth, .hero__sun, .hero__rim, .hero__backlight'));
+  var decodeP = Promise.all(heroImgs.map(function (img) {
+    try { return Promise.resolve(img.decode()).catch(function () {}); } catch (e) { return Promise.resolve(); }
+  }));
+  var decodeRace = Promise.race([decodeP, new Promise(function (r) { setTimeout(r, 1800); })]);
+  var loadP = new Promise(function (r) {
+    if (document.readyState === 'complete') r();
+    else window.addEventListener('load', r, { once: true });
+  });
+  Promise.race([loadP, decodeRace]).then(scheduleExit);
+  setTimeout(scheduleExit, MAX_WAIT_MS);
+})();
+</script>
 <header class="site-header">
   <a class="site-header__city" href="#"><span>Казань</span><svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <a class="site-header__phone" href="tel:+78432121290">+7&nbsp;(843)&nbsp;212-12-90</a>
@@ -1030,25 +1140,25 @@
   <p class="services__sub">Расширяйте автопарк, модернизируйте производство, осваивайте новые направления. Мы&nbsp;финансируем приобретение имущества для&nbsp;реализации ваших бизнес-планов.</p>
   <div class="services__grid">
     <a class="svc" href="#">
-      <img class="svc__icon-img" src="svc-icon-car.svg?v=2" alt="">
+      <img class="svc__icon-img" src="svc-icon-sedan.svg?v=1" alt="">
       <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
       <h3 class="svc__title">Легковые автомобили</h3>
       <p class="svc__text">Для деловых поездок, мобильности сотрудников и&nbsp;развития корпоративного автопарка.</p>
     </a>
     <a class="svc" href="#">
-      <img class="svc__icon-img" src="svc-icon-van.svg?v=2" alt="">
+      <img class="svc__icon-img" src="svc-icon-minibus.svg?v=1" alt="">
       <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
       <h3 class="svc__title">Легкий коммерческий транспорт</h3>
       <p class="svc__text">Для организации доставки, выездного обслуживания и&nbsp;пассажирских перевозок.</p>
     </a>
     <a class="svc" href="#">
-      <img class="svc__icon-img" src="svc-icon-truck.svg?v=2" alt="">
+      <img class="svc__icon-img" src="svc-icon-box-truck.svg?v=1" alt="">
       <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
       <h3 class="svc__title">Грузовые автомобили</h3>
       <p class="svc__text">Для развития логистики, увеличения объемов перевозок и&nbsp;расширения географии бизнеса.</p>
     </a>
     <a class="svc" href="#">
-      <img class="svc__icon-img" src="svc-icon-special.svg?v=2" alt="">
+      <img class="svc__icon-img" src="svc-icon-machinery.svg?v=1" alt="">
       <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
       <h3 class="svc__title">Спецтехника</h3>
       <p class="svc__text">Для реализации строительных, дорожных, сельскохозяйственных и&nbsp;других проектов.</p>
@@ -1060,7 +1170,7 @@
       <p class="svc__text">Для запуска новых производств, модернизации и&nbsp;увеличения производственных мощностей.</p>
     </a>
     <a class="svc" href="#">
-      <img class="svc__icon-img" src="svc-icon-building.svg?v=2" alt="">
+      <img class="svc__icon-img" src="svc-icon-realty.svg?v=1" alt="">
       <span class="svc__arrow"><svg class="svc__arrow-plain" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M25 2 L30 7 L25 12"/></svg><svg class="svc__arrow-tailed" width="32" height="14" viewBox="0 0 32 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h27M23 1l6 6-6 6"/></svg></span>
       <h3 class="svc__title">Коммерческая недвижимость</h3>
       <p class="svc__text">Для бизнеса, офисных, складских и&nbsp;производственных пространств.</p>
@@ -1138,7 +1248,7 @@
     try { return Promise.resolve(img.decode()).catch(() => {}); }
     catch (e) { return Promise.resolve(); }
   }));
-  Promise.race([decodeAll, new Promise(r => setTimeout(r, DECODE_TIMEOUT_MS))]).then(openGate);
+  Promise.all([Promise.race([decodeAll, new Promise(r => setTimeout(r, DECODE_TIMEOUT_MS))]), window.__preloaderReady || Promise.resolve()]).then(openGate);
 })();
 
 
