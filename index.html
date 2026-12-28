@@ -697,8 +697,10 @@
   }
   .hero__backlight-layer {
     z-index: 0; /* внутри .hero__bg: выше неба (раньше в DOM), ниже планеты (позже в DOM) — под одной общей маской */
-    mix-blend-mode: hard-light;
-    opacity: 0.6; /* зашито: непрозрачность подсветки 60% */
+    mix-blend-mode: normal; /* зашито из панели слоёв */
+    opacity: 0.56; /* зашито: 56% */
+    translate: 14px 74px;
+    scale: 1.22;
   }
   .hero__backlight {
     position: absolute;
@@ -746,7 +748,10 @@
   /* мягкое свечение под солнцем: screen, параллакс в противоположную сторону от подсветки, рост из оптического центра */
   .hero__undersun-layer {
     z-index: 1;
-    mix-blend-mode: screen;
+    mix-blend-mode: normal; /* зашито из панели слоёв */
+    opacity: 0.92; /* зашито: 92% */
+    scale: 2.28;
+    translate: 0px 9px;
   }
   .hero__undersun {
     position: absolute;
@@ -765,7 +770,14 @@
   /* два верхних слоя лучей: общий центр с солнцем, параллакс-перемещение как у солнца, вечное медленное вращение */
   .hero__rays-layer {
     z-index: 1;
-    mix-blend-mode: screen;
+    mix-blend-mode: normal; /* зашито из панели слоёв для обоих лучей */
+  }
+  .hero__rays-1 {
+    scale: 1.49;
+  }
+  .hero__rays-2 {
+    scale: 1.58;
+    opacity: 0.94;
   }
   .hero__rays-grow {
     position: absolute;
@@ -790,6 +802,8 @@
   .hero__sun-layer {
     z-index: 1;
     mix-blend-mode: screen;
+    scale: 1.3;
+    translate: 0px 5px;
   }
   .hero__sun {
     position: absolute;
@@ -1542,6 +1556,7 @@ const heroSunLayer = document.querySelector('.hero__sun-layer');
 const FAR_SHIFT = 4, EARTH_SHIFT = 4; // параллакс планеты сильно уменьшен: ±4px вместо ±15px (и дуга едет с ней синхронно)
 const SUN_SHIFT = 6, SUN_ROT_AMP = 3; // поворот солнца от параллакса ±3°, сдвиг солнца ±6px
 const BL_SHIFT = 30; // параллакс подсветки ±30px по X
+const UNDER_SHIFT = 5; // параллакс свечения под солнцем сильно уменьшен: ±5px (было ±30px как у подсветки)
 const RAY_SPEED = 2.2; // базовая скорость вечного вращения лучей, град/с
 const heroEl = document.querySelector('.hero');
 const heroRays1 = document.querySelector('.hero__rays-1');
@@ -1566,7 +1581,7 @@ function writeHeroTransforms(force) {
   const sunShiftStr = (earthCur * SUN_SHIFT).toFixed(3);
   const sunStr = `translate3d(${sunShiftStr}px, 0, 0) rotate(${(earthCur * SUN_ROT_AMP).toFixed(3)}deg)`;
   const blStr = `translate3d(${(earthCur * BL_SHIFT).toFixed(3)}px, 0, 0)`;
-  const uStr = `translate3d(${(earthCur * (-BL_SHIFT)).toFixed(3)}px, 0, 0)`;
+  const uStr = `translate3d(${(earthCur * (-UNDER_SHIFT)).toFixed(3)}px, 0, 0)`;
   const rayParTf = `translate3d(${sunShiftStr}px, 0, 0)`; // перемещение лучей точь-в-точь как у солнца
   if (force || farStr !== lastFarStr) { heroFar.style.transform = farStr; lastFarStr = farStr; }
   if (force || planetTf !== lastPlanetStr) {
@@ -2229,6 +2244,7 @@ paintStripes();
         '<stop offset="1" stop-color="#060e20" stop-opacity="0"/>' +
         '</linearGradient></defs><rect x="0" y="0" width="' + W.toFixed(2) + '" height="' + H.toFixed(2) + '" fill="url(#g)"/></svg>';
       sh.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+      sh.style.backgroundOrigin = 'border-box'; /* градиент в системе координат внешнего бокса sR (иначе padding-box 150px сдвигает SVG-градиент от линии среза и даёт белую полоску) */
       sh.style.backgroundSize = '100% 100%';
       sh.style.backgroundPosition = '0 0';
       sh.style.backgroundRepeat = 'no-repeat';
@@ -2420,242 +2436,484 @@ paintStripes();
 
 
 
-// ВРЕМЕННАЯ ПАНЕЛЬ НАСТРОЙКИ СЛОЁВ HERO (все слои кроме базовой земли .hero__earth)
-(function heroLayersPanel() {
-  const KEY = 'heroLayersPanelV1';
-  const BLENDS = ['normal', 'screen', 'lighten', 'plus-lighter', 'multiply', 'overlay', 'darken', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity'];
 
-  const layers = [
-    { id: 'comets', name: 'Кометы', sel: '.hero__comets-layer' },
-    { id: 'backlight', name: 'Подсветка (backlight)', sel: '.hero__backlight-layer' },
-    { id: 'rim', name: 'Световая дуга (rim)', sel: '.hero__rim' },
-    { id: 'undersun', name: 'Свечение под солнцем', sel: '.hero__undersun-layer' },
-    { id: 'sun', name: 'Солнце', sel: '.hero__sun-layer' },
-    { id: 'rays1', name: 'Лучи 1', sel: '.hero__rays-1' },
-    { id: 'rays2', name: 'Лучи 2', sel: '.hero__rays-2' },
-  ].map(L => {
-    const el = document.querySelector(L.sel);
-    const cs = el ? getComputedStyle(el) : null;
-    const def = {
-      enabled: true,
-      blendMode: cs ? cs.mixBlendMode : 'normal',
-      x: 0,
-      y: 0,
-      scale: 1,
-      opacity: cs ? Math.round(parseFloat(cs.opacity) * 100) : 100,
-    };
-    return { ...L, el, def, state: { ...def } };
-  }).filter(L => L.el);
 
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
-
-  function applyLayer(L) {
-    const s = L.state, el = L.el;
-    el.style.display = s.enabled ? '' : 'none';
-    el.style.mixBlendMode = s.blendMode;
-    el.style.opacity = (s.opacity / 100).toString();
-    el.style.translate = (s.x !== 0 || s.y !== 0) ? `${s.x}px ${s.y}px` : '';
-    el.style.scale = s.scale !== 1 ? String(s.scale) : '';
-  }
-  function save() {
-    const dump = {};
-    layers.forEach(L => { dump[L.id] = { ...L.state }; });
-    try { localStorage.setItem(KEY, JSON.stringify(dump)); } catch (e) {}
-  }
-  // сразу перезапишем хранилище без старых лишних ключей (например, удалённого неба far)
-  save();
-  function isModified(L) {
-    const s = L.state, d = L.def;
-    return s.enabled !== d.enabled || s.blendMode !== d.blendMode || s.x !== d.x || s.y !== d.y || s.scale !== d.scale || s.opacity !== d.opacity;
-  }
-
-  layers.forEach(L => {
-    const sv = saved[L.id];
-    if (sv && typeof sv === 'object') L.state = { ...L.def, ...sv };
-    applyLayer(L);
-  });
-
-  const style = document.createElement('style');
-  style.textContent = `
-    #heroLayersPanel { position: fixed; left: 14px; top: 96px; z-index: 999999; width: 304px; max-height: calc(100vh - 112px); overflow-y: auto; box-sizing: border-box; background: rgba(14, 24, 42, 0.96); color: #e8edf5; font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; box-shadow: 0 12px 34px rgba(0,0,0,0.45); padding: 12px 14px 14px; }
-    #heroLayersPanel * { box-sizing: border-box; }
-    #heroLayersPanel.collapsed .hlp-body { display: none; }
-    #heroLayersPanel .hlp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; user-select: none; font-weight: 700; font-size: 13px; margin-bottom: 10px; }
-    #heroLayersPanel.collapsed .hlp-head { margin-bottom: 0; }
-    #heroLayersPanel .hlp-collapse { background: rgba(255,255,255,0.08); color: #e8edf5; border: none; border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; }
-    #heroLayersPanel label.hlp-lbl { display: block; font-size: 11px; color: #9fb0ca; margin: 9px 0 4px; }
-    #heroLayersPanel select, #heroLayersPanel input[type=number] { width: 100%; background: #0b162b; color: #e8edf5; border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; padding: 4px 6px; font-size: 12px; }
-    #heroLayersPanel .hlp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    #heroLayersPanel .hlp-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #e8edf5; margin: 4px 0 6px; cursor: pointer; }
-    #heroLayersPanel .hlp-ctl-head { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; font-size: 11.5px; color: #b9c7dc; }
-    #heroLayersPanel .hlp-ctl-head input[type=number] { width: 68px; padding: 2px 5px; text-align: right; }
-    #heroLayersPanel input[type=range] { width: 100%; margin: 3px 0 0; accent-color: #d6a346; }
-    #heroLayersPanel .hlp-btns { display: flex; gap: 8px; margin-top: 12px; }
-    #heroLayersPanel button.hlp-btn { flex: 1; padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: #1b2c4b; color: #f2f5fa; font-size: 12px; font-weight: 600; cursor: pointer; }
-    #heroLayersPanel button.hlp-btn:hover { background: #263b63; }
-    #heroLayersPanel button.hlp-btn--gold { background: #c9973f; border-color: #c9973f; color: #0a1428; }
-    #heroLayersPanel button.hlp-btn--gold:hover { background: #d9a84e; }
-    #heroLayersPanel .hlp-note { font-size: 10.5px; color: #8ea0bd; margin-top: 6px; }
-    #heroLayersPanel .hlp-dot { color: #e3b558; font-weight: 700; }
-  `;
-  document.head.appendChild(style);
-
-  const panel = document.createElement('div');
-  panel.id = 'heroLayersPanel';
-  panel.innerHTML = `
-    <div class="hlp-head" id="hlpHead">
-      <span>Слои hero <span class="hlp-dot" id="hlpModMark" style="display:none" title="Есть изменения">•</span></span>
-      <button type="button" class="hlp-collapse" id="hlpCollapse" title="Свернуть / развернуть">—</button>
-    </div>
-    <div class="hlp-body">
-      <label class="hlp-lbl" for="hlpSelect">Слой</label>
-      <select id="hlpSelect"></select>
-      <label class="hlp-check"><input type="checkbox" id="hlpEnabled"> Слой включён (виден)</label>
-      <label class="hlp-lbl" for="hlpBlend">Режим смешивания</label>
-      <select id="hlpBlend"></select>
-      <div class="hlp-ctl-head"><span>Смещение X, px</span><input type="number" id="hlpXNum" step="1"></div>
-      <input type="range" id="hlpX" min="-600" max="600" step="1">
-      <div class="hlp-ctl-head"><span>Смещение Y, px</span><input type="number" id="hlpYNum" step="1"></div>
-      <input type="range" id="hlpY" min="-600" max="600" step="1">
-      <div class="hlp-ctl-head"><span>Масштаб</span><input type="number" id="hlpScaleNum" min="0.05" max="5" step="0.01"></div>
-      <input type="range" id="hlpScale" min="0.2" max="3" step="0.01">
-      <div class="hlp-ctl-head"><span>Прозрачность, %</span><input type="number" id="hlpOpNum" min="0" max="100" step="1"></div>
-      <input type="range" id="hlpOp" min="0" max="100" step="1">
-      <div class="hlp-btns">
-        <button type="button" class="hlp-btn" id="hlpReset">Сбросить этот слой</button>
-      </div>
-      <div class="hlp-btns">
-        <button type="button" class="hlp-btn hlp-btn--gold" id="hlpCopy">Скопировать параметры</button>
-      </div>
-      <div class="hlp-note">Масштаб: 1 = исходный. Смещения складываются с параллаксом. Изменённые слои помечены • и сохраняются при перезагрузке.</div>
-    </div>
-  `;
-  document.body.appendChild(panel);
-
-  const $ = id => document.getElementById(id);
-  const selEl = $('hlpSelect'), blendEl = $('hlpBlend');
-  layers.forEach(L => {
-    const o = document.createElement('option');
-    o.value = L.id; o.textContent = L.name;
-    selEl.appendChild(o);
-  });
-  BLENDS.forEach(b => {
-    const o = document.createElement('option');
-    o.value = b; o.textContent = b;
-    blendEl.appendChild(o);
-  });
-
-  let currentId = layers[0].id;
-  function curLayer() { return layers.find(L => L.id === currentId); }
-
-  function updateModIndicators() {
-    $('hlpModMark').style.display = layers.some(isModified) ? 'inline' : 'none';
-    Array.from(selEl.options).forEach(opt => {
-      const L = layers.find(x => x.id === opt.value);
-      const base = L.defName || (L.defName = L.name);
-      opt.textContent = base + (isModified(L) ? ' •' : '');
+// Постоянный пропорциональный множитель масштаба световых слоёв <1920 (из панели слоёв; дуга и кометы НЕ масштабируются)
+(function syncLightScalesResponsive() {
+  const baseScales = [
+    ['.hero__backlight-layer', 1.22],
+    ['.hero__undersun-layer', 2.28],
+    ['.hero__sun-layer', 1.3],
+    ['.hero__rays-1', 1.49],
+    ['.hero__rays-2', 1.58],
+  ];
+  const extraBelow1920 = 1; // __scaleBelow1920Extra из последнего JSON пользователя
+  function applyScales() {
+    const factor = window.innerWidth < 1920 ? (window.innerWidth / 1920) * extraBelow1920 : 1;
+    baseScales.forEach(([sel, base]) => {
+      const el = document.querySelector(sel);
+      if (!el) return;
+      const eff = Math.round(base * factor * 1000) / 1000;
+      el.style.scale = eff !== 1 ? String(eff) : '';
     });
   }
-
-  function renderControls() {
-    const L = curLayer(), s = L.state;
-    selEl.value = L.id;
-    $('hlpEnabled').checked = s.enabled;
-    blendEl.value = s.blendMode;
-    $('hlpX').value = s.x; $('hlpXNum').value = s.x;
-    $('hlpY').value = s.y; $('hlpYNum').value = s.y;
-    $('hlpScale').value = s.scale; $('hlpScaleNum').value = s.scale;
-    $('hlpOp').value = s.opacity; $('hlpOpNum').value = s.opacity;
-    updateModIndicators();
-  }
-
-  function bindRange(rangeId, numId, key, minClamp, maxClamp) {
-    const r = $(rangeId), n = $(numId);
-    function onVal(val) {
-      const L = curLayer();
-      let v = parseFloat(val);
-      if (isNaN(v)) return;
-      v = Math.max(minClamp, Math.min(maxClamp, v));
-      if (key === 'scale') v = Math.round(v * 100) / 100; else v = Math.round(v);
-      L.state[key] = v;
-      applyLayer(L);
-      r.value = v; n.value = v;
-      save(); updateModIndicators();
-    }
-    r.addEventListener('input', () => onVal(r.value));
-    n.addEventListener('change', () => onVal(n.value));
-  }
-
-  bindRange('hlpX', 'hlpXNum', 'x', -2000, 2000);
-  bindRange('hlpY', 'hlpYNum', 'y', -2000, 2000);
-  bindRange('hlpScale', 'hlpScaleNum', 'scale', 0.05, 5);
-  bindRange('hlpOp', 'hlpOpNum', 'opacity', 0, 100);
-
-  selEl.addEventListener('change', () => { currentId = selEl.value; renderControls(); });
-  blendEl.addEventListener('change', () => {
-    curLayer().state.blendMode = blendEl.value;
-    applyLayer(curLayer()); save(); updateModIndicators();
-  });
-  $('hlpEnabled').addEventListener('change', () => {
-    curLayer().state.enabled = $('hlpEnabled').checked;
-    applyLayer(curLayer()); save(); updateModIndicators();
-  });
-
-  $('hlpReset').addEventListener('click', () => {
-    const L = curLayer();
-    L.state = { ...L.def };
-    applyLayer(L);
-    try { delete saved[L.id]; } catch (e) {}
-    save(); renderControls();
-  });
-
-  function buildJson() {
-    const out = {};
-    layers.forEach(L => {
-      const s = L.state;
-      out[L.id] = {
-        enabled: s.enabled,
-        blendMode: s.blendMode,
-        x: s.x,
-        y: s.y,
-        scale: s.scale,
-        opacity: s.opacity,
-      };
-    });
-    return JSON.stringify(out, null, 2);
-  }
-
-  $('hlpCopy').addEventListener('click', async () => {
-    const txt = buildJson();
-    let ok = false;
-    try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
-    if (!ok) {
-      // скрытый запасной способ без видимых окошек
-      const ta = document.createElement('textarea');
-      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none;';
-      ta.value = txt;
-      document.body.appendChild(ta);
-      try { ta.select(); ok = document.execCommand('copy'); } catch (e) {}
-      ta.remove();
-    }
-    const btn = $('hlpCopy');
-    const prev = 'Скопировать параметры';
-    btn.textContent = ok ? 'Скопировано ✓' : 'Не удалось скопировать';
-    setTimeout(() => { btn.textContent = prev; }, 1400);
-  });
-
-  function toggleCollapse(ev) {
-    if (ev && ev.target && ev.target.id === 'hlpCollapse') ev.stopPropagation();
-    panel.classList.toggle('collapsed');
-    $('hlpCollapse').textContent = panel.classList.contains('collapsed') ? '+' : '—';
-  }
-  $('hlpHead').addEventListener('click', toggleCollapse);
-  $('hlpCollapse').addEventListener('click', toggleCollapse);
-
-  renderControls();
+  applyScales();
+  window.addEventListener('resize', applyScales);
 })();
 
+// Блики от солнца на линзе — WebGL, один шейдер на элемент, 14 маленьких квадов строго вокруг бликов (не fullscreen):
+// шейдерный контур считается по пикселям экрана (никакого мыла от растяжения спрайтов), чистые эллипсы без волн,
+// preserveDrawingBuffer: false, никаких getComputedStyle/getBoundingClientRect в кадре и в mousemove.
+(function initLensFlares() {
+  const hero = document.querySelector('.hero');
+  const sunWrap = document.querySelector('.hero__sun-layer');
+  const headerBar = document.querySelector('.site-header__bar');
+  if (!hero || !sunWrap) return;
+
+  const DEFAULT_CFG = {
+    enabled: true,
+    masterAlpha: 150,
+    responseTau: 0.15,
+    followAmt: 0.94,
+    horizSquash: 0.31,
+    ellipseAmt: 0,
+    ringAlpha: 3.33,
+    ringBlur: 4,
+    ringThickPx: 3,
+    ringRad: 151,
+    ringOffset: 44,
+    arcAlpha: 2.33,
+    arcBlur: 26,
+    arcThickPx: 26,
+    arcBaseRad: 600,
+    arcGrow: 1.2,
+    arcOffset: 260,
+    plumeAlpha: 17.5,
+    plumeSpread: 400,
+    plumeOffset: 157,
+    beadAlpha: 10,
+    sunFxAlpha: 61,
+    btnFadeOn: true,
+    btnFadeSmall: 64,
+    btnFadeBig: 70,
+    btnZonePad: 15,
+    btnZoneFeather: 346,
+    vertFollow: 0.2,
+    rightFadeSmall: 25,
+    rightFadeBig: 30,
+    rightZone: 220
+  };
+  const cfg = { ...DEFAULT_CFG };
+
+  const canvas = document.createElement('canvas');
+  canvas.id = 'lensFlareCanvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;mix-blend-mode:plus-lighter;display:block;';
+  hero.insertBefore(canvas, hero.querySelector('.hero__content'));
+
+  const gl = canvas.getContext('webgl', {
+    alpha: true, premultipliedAlpha: true, antialias: false,
+    depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance'
+  });
+  if (!gl) { canvas.remove(); return; }
+
+  const vsSrc = `
+    attribute vec2 a_corner;
+    uniform vec2 u_resCss;
+    uniform vec2 u_center;
+    uniform vec2 u_half;
+    uniform float u_rot;
+    varying vec2 v_local;
+    varying vec2 v_world;
+    void main() {
+      vec2 lp = a_corner * u_half;
+      v_local = lp;
+      float c = cos(u_rot), s = sin(u_rot);
+      vec2 rp = vec2(c * lp.x - s * lp.y, s * lp.x + c * lp.y);
+      vec2 pos = u_center + rp;
+      v_world = pos;
+      gl_Position = vec4(pos.x / u_resCss.x * 2.0 - 1.0, 1.0 - pos.y / u_resCss.y * 2.0, 0.0, 1.0);
+    }
+  `;
+
+  const fsSrc = `
+    precision highp float;
+    varying vec2 v_local;
+    varying vec2 v_world;
+    uniform int u_kind;
+    uniform float u_resY;
+    uniform float u_headerBottom;
+    uniform float u_master;
+    uniform vec3 u_col;
+    uniform float u_alpha;
+    uniform vec2 u_ell;
+    uniform float u_rad;
+    uniform float u_thickPx;
+    uniform float u_warmPhase;
+    uniform float u_rayRot;
+    uniform float u_sx;
+    uniform float u_blurPx;
+    uniform vec2 u_center;
+
+    void main() {
+      float belowHeader = smoothstep(u_headerBottom - 4.0, u_headerBottom + 44.0, v_world.y);
+      float aboveBottom = smoothstep(u_resY - 10.0, u_resY - 90.0, v_world.y);
+      float fade = belowHeader * aboveBottom * u_master * u_alpha;
+      vec3 col = vec3(0.0);
+
+      if (u_kind == 0) {
+        vec2 wq = v_world - u_center;
+        float r = length(vec2((wq.x / max(u_sx, 0.2)) / max(u_ell.x, 0.2), wq.y / max(u_ell.y, 0.2)));
+        float d = r - u_rad;
+        float hwBase = max(u_thickPx, 0.6) * 0.55;
+        float hw = sqrt(hwBase * hwBase + u_blurPx * u_blurPx);
+        float cut = max(u_thickPx * 6.0 + 8.0, hw * 4.2);
+        if (abs(d) > cut) discard;
+        float disp = max(1.3, u_thickPx * 0.5) * min(1.0, hwBase / hw * 2.5);
+        float tR = (d + disp) / hw;
+        float tG = d / hw;
+        float tB = (d - disp) / hw;
+        vec3 core = vec3(exp(-tR * tR), exp(-tG * tG), exp(-tB * tB));
+        float tH = d / (hw * 2.2);
+        float halo = exp(-tH * tH) * 0.09;
+        float norm = sqrt(hwBase / hw);
+        float ang = atan(wq.y, wq.x);
+        float w = 0.5 + 0.5 * cos(ang - u_warmPhase);
+        vec3 champagne = vec3(1.0, 0.94, 0.82);
+        vec3 warmCol = vec3(1.0, 0.74, 0.26);
+        vec3 coolCol = vec3(0.42, 0.86, 1.0);
+        vec3 tint = w > 0.5 ? mix(champagne, warmCol, (w - 0.5) * 2.0) : mix(coolCol, champagne, w * 2.0);
+        col = (core * mix(vec3(1.0), tint, 0.62) + halo * tint) * norm;
+      } else if (u_kind == 1) {
+        float r = length(v_local) / max(u_rad, 1.0);
+        if (r > 1.05) discard;
+        float core = exp(-r * r * 22.0);
+        float glow = exp(-r * r * 4.0) * 0.30;
+        col = u_col * (core + glow) + vec3(1.0, 0.96, 0.86) * core * 0.35;
+      } else if (u_kind == 2) {
+        float r = length(v_local) / max(u_rad, 1.0);
+        if (r >= 1.0) discard;
+        float k = 1.0 - r * r;
+        col = u_col * (k * k * k);
+      } else if (u_kind == 3) {
+        float dx = v_local.x, dy = v_local.y;
+        float sx = dx / 340.0;
+        float fallX = exp(-sx * sx);
+        float streak = exp(-abs(dy) * 0.15) * fallX;
+        float thin = exp(-abs(dy) * 0.85) * exp(-(dx * dx) / (230.0 * 230.0));
+        col = vec3(0.30, 0.56, 1.0) * streak * 0.085 + vec3(0.82, 0.92, 1.0) * thin * 0.11;
+      } else {
+        float r = length(v_local);
+        if (r > 235.0) discard;
+        float a = atan(v_local.y, v_local.x) + u_rayRot;
+        float c = abs(cos(a * 4.0));
+        float c2 = c * c, c4 = c2 * c2, c8 = c4 * c4;
+        float rays = c8 * c8;
+        float fall = max(0.0, 1.0 - r / 235.0);
+        float rayI = rays * fall * fall / (1.0 + r * 0.07) * 2.6;
+        float tH = r / 85.0;
+        col = vec3(1.0, 0.80, 0.45) * rayI * 0.15 + vec3(1.0, 0.84, 0.5) * exp(-tH * tH) * 0.025;
+      }
+
+      float a = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0) * fade, a * fade);
+    }
+  `;
+
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      const info = gl.getShaderInfoLog(sh);
+      gl.deleteShader(sh);
+      throw new Error('Flare shader compile error: ' + info);
+    }
+    return sh;
+  }
+
+  let prog = null, loc = {};
+  function initProgram() {
+    const vs = compile(gl.VERTEX_SHADER, vsSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      throw new Error('Flare program link error: ' + gl.getProgramInfoLog(prog));
+    }
+    gl.useProgram(prog);
+    const vbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const aCorner = gl.getAttribLocation(prog, 'a_corner');
+    gl.enableVertexAttribArray(aCorner);
+    gl.vertexAttribPointer(aCorner, 2, gl.FLOAT, false, 0, 0);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.disable(gl.DEPTH_TEST);
+
+    const names = [
+      'u_resCss', 'u_center', 'u_half', 'u_rot', 'u_kind', 'u_resY',
+      'u_headerBottom', 'u_master', 'u_col', 'u_alpha', 'u_ell', 'u_rad',
+      'u_thickPx', 'u_warmPhase', 'u_rayRot', 'u_sx', 'u_blurPx'
+    ];
+    loc = {};
+    names.forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform2f(loc.u_resCss, 1, 1);
+    gl.uniform1f(loc.u_resY, 1);
+    gl.uniform1f(loc.u_headerBottom, 96);
+    gl.uniform1f(loc.u_master, 1);
+  }
+
+  try { initProgram(); } catch (err) { console.error(err); canvas.remove(); return; }
+
+  const beadSpecs = [
+    { baseS: -340, r: 7.5, a: 0.85, col: [0.44, 0.82, 1.0] },
+    { baseS: -210, r: 9.0, a: 0.80, col: [1.0, 0.76, 0.32] },
+    { baseS: 128,  r: 6.5, a: 0.95, col: [0.56, 0.88, 1.0] },
+    { baseS: 255,  r: 10.0, a: 0.78, col: [1.0, 0.76, 0.32] },
+    { baseS: 390,  r: 7.5, a: 0.82, col: [0.48, 0.84, 1.0] }
+  ];
+
+  const plumeLayers = [
+    { off: -0.5,  rad: 54,  col: [1.0, 0.64, 0.22] },
+    { off: -0.22, rad: 70,  col: [1.0, 0.79, 0.40] },
+    { off: 0.08,  rad: 86,  col: [0.95, 0.90, 0.72] },
+    { off: 0.34,  rad: 102, col: [0.40, 0.82, 1.0] },
+    { off: 0.62,  rad: 118, col: [0.26, 0.60, 1.0] }
+  ];
+
+  let W = 0, H = 0, headerLocalY = 96, heroLeft = 0, heroTop = 0, sunBaseX = 0, sunBaseY = 0;
+  let btnBox = null;
+  let targetX = 0, curX = 0, targetY = 0, curY = 0, winMouseX = 0, winMouseY = 0, initPos = false, pointerInsideHero = false;
+  let opacity = 0, raf = null, lastT = 0;
+
+  function refreshMetrics() {
+    const r = hero.getBoundingClientRect();
+    W = r.width; H = r.height;
+    heroLeft = r.left; heroTop = r.top;
+    if (headerBar) headerLocalY = headerBar.getBoundingClientRect().bottom - r.top;
+    sunBaseX = sunWrap.offsetLeft;
+    sunBaseY = sunWrap.offsetTop;
+    // Реальный общий бокс кнопок «Направления лизинга» и «Наши филиалы» в локальных координатах hero
+    const bEls = hero.querySelectorAll('.hero__actions .btn');
+    if (bEls.length) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      bEls.forEach(el => { const br = el.getBoundingClientRect(); x0 = Math.min(x0, br.left - r.left); y0 = Math.min(y0, br.top - r.top); x1 = Math.max(x1, br.right - r.left); y1 = Math.max(y1, br.bottom - r.top); });
+      btnBox = { x0, y0, x1, y1 };
+    }
+  }
+
+  function readSunOffset() {
+    const tf = sunWrap.style.transform || '';
+    const m = /translate3d\(([-\d.]+)px(?:,\s*([-\d.]+)px)?/.exec(tf);
+    return m ? [parseFloat(m[1]) || 0, parseFloat(m[2]) || 0] : [0, 0];
+  }
+
+  function drawQuad(kind, cx, cy, halfW, halfH, rot, opts) {
+    gl.uniform1i(loc.u_kind, kind);
+    gl.uniform2f(loc.u_center, cx, cy);
+    gl.uniform2f(loc.u_half, Math.max(1, halfW), Math.max(1, halfH));
+    gl.uniform1f(loc.u_rot, rot || 0);
+    gl.uniform1f(loc.u_alpha, opts.alpha !== undefined ? opts.alpha : 1);
+    gl.uniform1f(loc.u_rayRot, opts.rayRot || 0);
+    gl.uniform1f(loc.u_sx, opts.sx !== undefined ? opts.sx : 1);
+    if (kind === 0) {
+      gl.uniform2f(loc.u_ell, opts.ax || 1, opts.ay || 1);
+      gl.uniform1f(loc.u_rad, opts.rad);
+      gl.uniform1f(loc.u_thickPx, opts.thickPx);
+      gl.uniform1f(loc.u_blurPx, opts.blur || 0);
+      gl.uniform1f(loc.u_warmPhase, opts.warmPhase || 0);
+    } else if (kind === 1 || kind === 2) {
+      gl.uniform3f(loc.u_col, opts.col[0], opts.col[1], opts.col[2]);
+      gl.uniform1f(loc.u_rad, opts.rad);
+    }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  function renderFrame() {
+    if (!cfg.enabled || W <= 0 || H <= 0) return;
+    const so = readSunOffset();
+    const sx = sunBaseX + so[0], sy = sunBaseY + so[1];
+    const yShift = (curY - sy) * cfg.vertFollow; // небольшая плавная вертикальная реакция колец/марева/бликов без поворота оси
+
+    // СОЛНЦЕ — ЦЕНТР, реакция ТОЛЬКО ПО ГОРИЗОНТАЛИ: curX сглажен с ПОСТОЯННОЙ инерцией responseTau, затем к сглаженному uCur применяется
+    // плавное сжатие Su (наклон минимален у солнца и монотонно растёт вдали, без горба) — у солнца кольца движутся медленно и плавно, без проскакивания
+    const uCur = curX - sx;
+    const Su = uCur * 0.42 + (uCur * Math.abs(uCur) / 600) * 0.55;
+    const dHoriz = Math.abs(uCur);
+    const scale = Math.max(0.78, Math.min(1.15, W / 1920));
+
+    const ringS = Su * cfg.followAmt * 0.6 * (cfg.ringOffset / 120);
+    const arcS = Su * cfg.followAmt * 0.95 * (cfg.arcOffset / 260);
+    const arcX = sx + arcS, arcY = sy + yShift;
+    const radInner = Math.max(60, cfg.arcBaseRad - arcS * 0.2 * cfg.arcGrow);
+    const arcRad = radInner * scale * 0.85;
+
+    const ringX = sx + ringS, ringY = sy + yShift;
+    const ringR = cfg.ringRad * scale;
+
+    const ex = Math.max(-0.07, Math.min(0.09, (dHoriz / Math.max(H, 1)) * 0.12 * cfg.ellipseAmt));
+    const ellAx = 1 + ex, ellAy = 1 - ex * 0.4;
+
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform2f(loc.u_resCss, W, H);
+    gl.uniform1f(loc.u_resY, H);
+    gl.uniform1f(loc.u_headerBottom, headerLocalY);
+    gl.uniform1f(loc.u_master, opacity * (cfg.masterAlpha / 100));
+
+    plumeLayers.forEach(p => {
+      const px = sx + (cfg.plumeOffset + p.off * cfg.plumeSpread) * scale + Su * 0.2;
+      const pr = p.rad * scale * (1 + (cfg.plumeSpread - 150) * 0.0015);
+      drawQuad(2, px, sy + yShift, pr, pr, 0, { col: p.col, alpha: cfg.plumeAlpha / 100, rad: pr });
+    });
+
+    beadSpecs.forEach(b => {
+      const bx = sx + b.baseS * scale + Su * 0.5;
+      const br = b.r * scale * 3.2;
+      drawQuad(1, bx, sy + yShift, br, br, 0, { col: b.col, alpha: (cfg.beadAlpha / 100) * b.a, rad: b.r * scale * 1.65 });
+    });
+
+    function sxSquashAt(px, py) {
+      const dist = Math.hypot(px - sx, py - sy);
+      const tRaw = Math.max(0, Math.min(1, (dist - H * 0.06) / (H * 0.75)));
+      const ts = tRaw * tRaw * (3 - 2 * tRaw);
+      return 1 - cfg.horizSquash * ts;
+    }
+    const sxRing = sxSquashAt(ringX, ringY);
+    const sxArc = sxSquashAt(arcX, arcY);
+
+    // Зона кнопок — ВЕРТИКАЛЬНАЯ ПОЛОСА НА ВСЮ ВЫСОТУ ЭКРАНА по горизонтали кнопок (с отступом btnZonePad по X):
+    // внутри полосы p = 1 на ЛЮБОЙ высоте курсора (при силе 100% alpha строго 0), снаружи плавный переход шириной btnZoneFeather по X
+    let fadeSmall = 1, fadeBig = 1;
+    if (cfg.btnFadeOn && btnBox) {
+      const pad = cfg.btnZonePad;
+      const bx0 = heroLeft + btnBox.x0 - pad, bx1 = heroLeft + btnBox.x1 + pad;
+      const dOut = Math.max(bx0 - winMouseX, 0, winMouseX - bx1);
+      const feather = Math.max(cfg.btnZoneFeather, 1);
+      const t = Math.max(0, Math.min(1, 1 - dOut / feather));
+      const p = t * t * (3 - 2 * t);
+      fadeSmall = Math.max(0, 1 - (cfg.btnFadeSmall / 100) * p);
+      fadeBig = Math.max(0, 1 - (cfg.btnFadeBig / 100) * p);
+    }
+    // Небольшое гашение у правого края экрана (мгновенное расстояние курсора от правого края окна, мягкий smoothstep)
+    const dRight = Math.max(0, (window.innerWidth || W) - winMouseX);
+    const qR = Math.max(0, Math.min(1, 1 - dRight / Math.max(cfg.rightZone, 20)));
+    const pR = qR * qR * (3 - 2 * qR);
+    fadeSmall *= 1 - (cfg.rightFadeSmall / 100) * pR;
+    fadeBig *= 1 - (cfg.rightFadeBig / 100) * pR;
+
+    const hwREff = Math.hypot(Math.max(cfg.ringThickPx, 0.6) * 0.55, cfg.ringBlur);
+    const ringMargin = Math.max(cfg.ringThickPx * 6 + 10, hwREff * 4.3) + 10;
+    drawQuad(0, ringX, ringY, (ringR * ellAx + ringMargin) * sxRing + 4, ringR * ellAy + ringMargin, 0, {
+      ax: ellAx, ay: ellAy, rad: ringR, thickPx: cfg.ringThickPx, blur: cfg.ringBlur, alpha: (cfg.ringAlpha / 100) * fadeSmall, warmPhase: 0.4, sx: sxRing
+    });
+
+    const hwAEff = Math.hypot(Math.max(cfg.arcThickPx, 0.6) * 0.55, cfg.arcBlur);
+    const arcMargin = Math.max(cfg.arcThickPx * 6 + 10, hwAEff * 4.3) + 10;
+    drawQuad(0, arcX, arcY, (arcRad * ellAx + arcMargin) * sxArc + 4, arcRad * ellAy + arcMargin, 0, {
+      ax: ellAx, ay: ellAy, rad: arcRad, thickPx: cfg.arcThickPx, blur: cfg.arcBlur, alpha: (cfg.arcAlpha / 100) * fadeBig, warmPhase: 1.8, sx: sxArc
+    });
+
+    drawQuad(3, sx, sy, 420 * scale, 50 * scale, 0, { alpha: cfg.sunFxAlpha / 100 });
+    drawQuad(4, sx, sy, 235 * scale, 235 * scale, 0, { alpha: cfg.sunFxAlpha / 100, rayRot: 0.35 });
+  }
+
+  function resize() {
+    refreshMetrics();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const bw = Math.max(1, Math.round(W * dpr)), bh = Math.max(1, Math.round(H * dpr));
+    if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+    if (!initPos) {
+      targetX = curX = sunBaseX;
+      targetY = curY = sunBaseY;
+      winMouseX = sunBaseX + heroLeft;
+      winMouseY = heroTop + sunBaseY;
+      initPos = true;
+    } else if (!pointerInsideHero) {
+      targetX = sunBaseX; targetY = sunBaseY;
+      winMouseX = sunBaseX + heroLeft; winMouseY = heroTop + sunBaseY;
+    }
+    renderFrame();
+  }
+
+  function tick(now) {
+    raf = null;
+    if (!heroIsActive() || !cfg.enabled) { canvas.style.visibility = 'hidden'; return; }
+    canvas.style.visibility = 'visible';
+    const dt = Math.min(0.064, lastT ? (now - lastT) / 1000 : 0.016);
+    lastT = now;
+    const kPos = 1 - Math.exp(-dt / Math.max(cfg.responseTau, 0.01));
+    curX += (targetX - curX) * kPos;
+    curY += (targetY - curY) * kPos;
+    opacity += (1.0 - opacity) * (1 - Math.exp(-dt / 0.35));
+    const donePos = Math.abs(targetX - curX) < 0.2 && Math.abs(targetY - curY) < 0.2;
+    const doneOp = Math.abs(1.0 - opacity) < 0.004;
+    if (donePos) { curX = targetX; curY = targetY; }
+    if (doneOp) opacity = 1.0;
+    renderFrame();
+    if (!(donePos && doneOp)) raf = requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (raf === null && heroIsActive() && cfg.enabled) {
+      lastT = 0;
+      raf = requestAnimationFrame(tick);
+    }
+  }
+
+  window.addEventListener('mousemove', e => {
+    const x = e.clientX - heroLeft, y = e.clientY - heroTop;
+    // Затухание у краёв привязано к мгновенной позиции самого курсора в окне (без инерции и без привязки к положению колец)
+    winMouseX = e.clientX;
+    winMouseY = e.clientY;
+    if (x >= 0 && x <= W && y >= 0 && y <= H) {
+      pointerInsideHero = true;
+      targetX = x; targetY = y;
+    } else {
+      pointerInsideHero = false;
+      targetX = sunBaseX; targetY = sunBaseY;
+    }
+    wake();
+  }, { passive: true });
+
+  window.addEventListener('scroll', () => {
+    const r = hero.getBoundingClientRect();
+    heroLeft = r.left; heroTop = r.top;
+  }, { passive: true });
+
+  window.addEventListener('heroactivitychange', e => {
+    refreshMetrics();
+    if (!e.detail.active) {
+      if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
+      canvas.style.visibility = 'hidden';
+    } else {
+      if (cfg.enabled) canvas.style.visibility = 'visible';
+      renderFrame();
+      wake();
+    }
+  });
+
+  window.addEventListener('resize', () => { resize(); wake(); });
+  if (window.ResizeObserver) new ResizeObserver(() => { resize(); }).observe(hero);
+  setTimeout(() => { refreshMetrics(); renderFrame(); }, 2700);
+
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    try { initProgram(); resize(); wake(); } catch (e) {}
+  });
+
+  resize();
+  wake();
+})();
 </script>
 
 <script type="module">
