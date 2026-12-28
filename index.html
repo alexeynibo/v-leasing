@@ -931,6 +931,7 @@
 
   /* ─── Адаптация для широких экранов от 1920px ─── */
   @media (min-width: 1920px) {
+    .site-header__nav { flex: 1; justify-content: space-evenly; gap: 0; margin-left: 0; }
     .hero { height: 70vh; }
     .hero { --earth-r: -196px; }
     .hero__rim { right: -187.72px; } /* -196 + 8,28px по началу жёсткого края */
@@ -2477,7 +2478,7 @@ paintStripes();
     followAmt: 0.94,
     horizSquash: 0.31,
     ellipseAmt: 0,
-    ringAlpha: 3.33,
+    ringAlpha: 1.665,
     ringBlur: 4,
     ringThickPx: 3,
     ringRad: 151,
@@ -2499,9 +2500,9 @@ paintStripes();
     btnZonePad: 15,
     btnZoneFeather: 346,
     vertFollow: 0.2,
-    rightFadeSmall: 25,
-    rightFadeBig: 30,
-    rightZone: 220
+    rightFadeSmall: 80,
+    rightFadeBig: 80,
+    rightZone: 520
   };
   const cfg = { ...DEFAULT_CFG };
 
